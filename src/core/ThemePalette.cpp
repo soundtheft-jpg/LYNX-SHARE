@@ -25,7 +25,7 @@ constexpr Palette builtIn {
     0xff050506, 0xff0a0a0c, 0xff101014, 0xff17171d, 0xff1f1f27, 0xff2a2a35, 0xff363642, // bg0..bg6
     0xff1c1c22, 0xff2e2e38,                                                             // border, borderStrong
     0xffeceef2, 0xffa1a6b0, 0xff767b85,                                                 // text (disabled: round 190je, 3.6:1 on bg3)
-    0xff00e5ff, 0xff5ff0ff, 0xff00b8cc, 0xff07545f, 0xff000000, 0x2e00e5ff,             // accent family
+    0xff39ff14, 0xffa4ff8a, 0xff17b83a, 0xff0a4d1a, 0xff000000, 0x2e39ff14,             // accent family
     0xffc5c9d1, 0xff44444e, 0xff222228, 0xff3f4c4a, 0xffa3e8e6,                         // knobs, steps (alt: stepOffAlt below)
     0xff33333c, 0xff1e1e24, 0xff17171c, 0xff0c0c0f, 0xff141419, 0xff0e0e11,             // grids, keys, rows
     0xff54b3ad, 0xff6bfffa, 0xff4a4a54, 0xff33333c,                                     // notes, LED

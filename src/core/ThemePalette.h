@@ -12,7 +12,7 @@
 // text stays readable. With LYNX's default accent and background it gives exactly the built-in palette.
 namespace lynx::themes
 {
-constexpr std::uint32_t defaultAccent = 0xff00e5ff;     // SoundMentor neon cyan
+constexpr std::uint32_t defaultAccent = 0xff39ff14;     // SoundMentor neon green
 constexpr std::uint32_t defaultBackground = 0xff0a0a0c; // the app background (token bg1)
 
 // Round 190zg-c: the state colours ui/Theme.h does not derive from the palette (fixed meanings: record stays red, owner decision C4).
@@ -25,7 +25,7 @@ inline constexpr std::uint32_t meterLow = 0xff3ddc84;   // the meter's safe zone
 inline constexpr std::uint32_t meterMid = 0xfff5c542;   // the meter's hot zone
 inline constexpr std::uint32_t meterClip = 0xffff3b3f;  // clipping
 inline constexpr std::uint32_t automation = 0xff4cc9c0; // automation curves and clips
-inline constexpr std::uint32_t info = 0xffd4af37;       // secondary values (pan, links) — SoundMentor gold, the secondary brand colour
+inline constexpr std::uint32_t info = 0xffc9ced6;       // secondary values (pan, links) — SoundMentor chrome, the secondary brand colour
 inline constexpr std::uint32_t warning = 0xfff5b942;    // markers, missing items
 } // namespace fixed
 
