@@ -73,7 +73,7 @@ jobs:
   build:
     name: macOS (${{ matrix.arch }})
     needs: version
-    runs-on: macos-15
+    runs-on: macos-14
     # (rollup 0.1.32: a cold arm64 build took 4.5-5 h and was cancelled at the old 300; GitHub's own limit is 360)
     timeout-minutes: 350
     strategy:
@@ -174,7 +174,7 @@ jobs:
   universal:
     name: macOS (universal dmg)
     needs: [version, build]
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 60
     env:
       LABEL: ${{ needs.version.outputs.label }}
