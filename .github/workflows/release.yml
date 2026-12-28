@@ -66,7 +66,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          version="$(sed -n 's/^project(LYNX VERSION \([0-9]*\.[0-9]*\.[0-9]*\(\.[0-9]*\)\{0,1\}\).*/\1/p' CMakeLists.txt)"
+          version="$(sed -n 's/^project(SOUNDMENTOR VERSION \([0-9]*\.[0-9]*\.[0-9]*\(\.[0-9]*\)\{0,1\}\).*/\1/p' CMakeLists.txt)"
           [[ -n "$version" ]] || { echo "::error::no version in CMakeLists.txt"; exit 1; }
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag="${GITHUB_REF_NAME#v}"

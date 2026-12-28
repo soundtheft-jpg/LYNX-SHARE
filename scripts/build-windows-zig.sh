@@ -13,7 +13,7 @@ JOBS="${JOBS:-$(nproc)}"
 TARGET=x86_64-windows-gnu
 
 # Single version source: project(LYNX VERSION x.y.z[.r]) in CMakeLists.txt (r: a hotfix, e.g. 0.1.31.1)
-VERSION="$(sed -n 's/^project(LYNX VERSION \([0-9]*\.[0-9]*\.[0-9]*\(\.[0-9]*\)\{0,1\}\).*/\1/p' CMakeLists.txt)"
+VERSION="$(sed -n 's/^project(SOUNDMENTOR VERSION \([0-9]*\.[0-9]*\.[0-9]*\(\.[0-9]*\)\{0,1\}\).*/\1/p' CMakeLists.txt)"
 [[ -n "$VERSION" ]] || { echo "could not read the version from CMakeLists.txt" >&2; exit 1; }
 # the release stage (round 190vr): set(LYNX_RELEASE_STAGE "beta") in CMakeLists.txt, the suffix of the release tag
 STAGE="$(sed -n 's/^set(LYNX_RELEASE_STAGE "\([A-Za-z0-9.]*\)").*/\1/p' CMakeLists.txt)"

@@ -34,9 +34,9 @@ TEST (guestnote190vz_gate_matches_downgrade_steps)
         targets.push_back (src.substr (p + 3, src.find ('"', p + 3) - p - 3));
     CHECK (targets.size() >= 6 && targets.front() == "0.1.34"); // (round 191k-C: the 0.1.34 step)
     const auto cmake = i18ntest::readFile ("CMakeLists.txt");
-    const auto pv = cmake.find ("project(LYNX VERSION ");
+    const auto pv = cmake.find ("project(SOUNDMENTOR VERSION ");
     CHECK (pv != std::string::npos);
-    const auto self = cmake.substr (pv + 21, cmake.find (' ', pv + 21) - pv - 21);
+    const auto self = cmake.substr (pv + 28, cmake.find (' ', pv + 28) - pv - 28);
     // (round 191k-C: before the version bump the build still carries the newest step's number; that step's entry is then the
     // next release, whatever it is)
     std::string next = safety::compareVersions (self, targets.front()) > 0 ? self : std::string();

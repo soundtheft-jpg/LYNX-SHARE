@@ -31,9 +31,9 @@ LIBERAPAY = "https://liberapay.com/Lynx_Share"  # the second way to give (0.1.35
 SPONSORS = "https://github.com/sponsors/Ka1-S"  # the third (0.1.35; = lynx::links::sponsors)
 # the app's version, from CMake's project() (the one place it is set): the social-preview picture's cache-buster, so a
 # release that re-shoots hero.webp is fetched again by the sites that cached the old one (it was a literal "0.1.32")
-_cmake_version = re.search(r"project\(LYNX VERSION ([0-9.]+)", (OUT.parent / "CMakeLists.txt").read_text(encoding="utf-8"))
+_cmake_version = re.search(r"project\(SOUNDMENTOR VERSION ([0-9.]+)", (OUT.parent / "CMakeLists.txt").read_text(encoding="utf-8"))
 if not _cmake_version:
-    sys.exit("build: no `project(LYNX VERSION x.y.z` in CMakeLists.txt")
+    sys.exit("build: no `project(SOUNDMENTOR VERSION x.y.z` in CMakeLists.txt")
 APP_V = _cmake_version.group(1)
 LOGO_V = "0.1.35-logo3"  # cache-buster of the logo pictures (logo by w3teal; its app-icon form since 2026-11-13, polished for 0.1.35)
 # the header/footer logo: at 1x the icon's small-size form (32 px, tools/make_logo.py), at 2x the 64 px icon, above that 256 px

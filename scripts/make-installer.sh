@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 
 EXE="${1:-build-win/LYNX.exe}"
 DEMO="${2:-}"
-VERSION="$(sed -n 's/^project(LYNX VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+VERSION="$(sed -n 's/^project(SOUNDMENTOR VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
 [[ -f "$EXE" ]] || { echo "no $EXE (run scripts/build-windows-zig.sh first)"; exit 1; }
 [[ -n "$VERSION" ]] || { echo "version not found in CMakeLists.txt"; exit 1; }
 
