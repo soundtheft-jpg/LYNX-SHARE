@@ -12,7 +12,7 @@
 // text stays readable. With LYNX's default accent and background it gives exactly the built-in palette.
 namespace lynx::themes
 {
-constexpr std::uint32_t defaultAccent = 0xff39ff14;     // SoundMentor neon green
+constexpr std::uint32_t defaultAccent = 0xffccff00;     // SoundMentor neon green
 constexpr std::uint32_t defaultBackground = 0xff0a0a0c; // the app background (token bg1)
 
 // Round 190zg-c: the state colours ui/Theme.h does not derive from the palette (fixed meanings: record stays red, owner decision C4).

@@ -46,16 +46,16 @@ inline juce::Colour textDisabled { 0xff767b85 }; // round 190je: 3.6:1 on bg3 (w
 inline constexpr float disabledAlpha = 0.45f;
 
 // the neon accent (SoundMentor cyan; gold is the secondary, see themes::fixed::info)
-inline juce::Colour accent { 0xff39ff14 };
-inline juce::Colour accentHover { 0xffa4ff8a };
-inline juce::Colour accentPressed { 0xff17b83a };
-inline juce::Colour accentMuted { 0xff0a4d1a };  // tinted backgrounds (armed, selected rows)
+inline juce::Colour accent { 0xffccff00 };
+inline juce::Colour accentHover { 0xffeaff7a };
+inline juce::Colour accentPressed { 0xff9ed400 };
+inline juce::Colour accentMuted { 0xff445c00 };  // tinted backgrounds (armed, selected rows)
 inline juce::Colour onAccent { 0xff000000 };     // text/icons drawn on the accent
 
 // semantic
-inline juce::Colour selection { 0xff39ff14 }; // = accent: selected notes/clips outline
-inline juce::Colour selectionFill { 0x2e39ff14 };               // selection rectangles
-inline juce::Colour playhead { 0xff39ff14 }; // = accent
+inline juce::Colour selection { 0xffccff00 }; // = accent: selected notes/clips outline
+inline juce::Colour selectionFill { 0x2eccff00 };               // selection rectangles
+inline juce::Colour playhead { 0xffccff00 }; // = accent
 inline juce::Colour record { themes::fixed::record };
 inline juce::Colour automation { themes::fixed::automation };                   // automation curves and clips
 inline juce::Colour info { themes::fixed::info };                         // secondary values (pan, links)
@@ -77,7 +77,7 @@ inline juce::Colour knobArc { 0xffc5c9d1 };     // rotary value arcs at rest (ac
 inline juce::Colour knobTrack { 0xff44444e };   // the unlit part of a knob's ring (reads on every panel surface)
 inline juce::Colour stepOff { 0xff222228 };
 inline juce::Colour stepOffAlt { 0xff3f4c4a };   // every other group of 4 steps (a dull reddish grey, round 170a2)
-inline juce::Colour stepOn { 0xff39ff14 }; // = accent
+inline juce::Colour stepOn { 0xffccff00 }; // = accent
 inline juce::Colour stepNote { 0xffa3e8e6 };     // a step that only has a Piano Roll note
 inline juce::Colour gridBar { 0xff33333c };      // bar lines
 inline juce::Colour gridBeat { 0xff1e1e24 };     // beat lines
@@ -680,12 +680,12 @@ inline juce::Colour toolbar { 0xff17171d }; // = colour::bg3
 inline juce::Colour channelButton { 0xff1f1f27 }; // = colour::bg4
 inline juce::Colour channelButtonSelected { 0xff363642 }; // = colour::bg6
 inline juce::Colour knobBackground { 0xff050506 }; // = colour::bg0
-inline juce::Colour stepOn { 0xff39ff14 }; // = colour::stepOn
+inline juce::Colour stepOn { 0xffccff00 }; // = colour::stepOn
 inline juce::Colour stepOnOffGrid { 0xffa3e8e6 }; // = colour::stepNote
-inline juce::Colour accentOrange { 0xff39ff14 }; // = colour::accent
+inline juce::Colour accentOrange { 0xffccff00 }; // = colour::accent
 inline juce::Colour accentGreen { 0xff3ddc84 }; // = colour::ledOn
 inline juce::Colour accentBlue { 0xffc9ced6 }; // = colour::info
-inline juce::Colour playhead { 0xff39ff14 }; // = colour::playhead
+inline juce::Colour playhead { 0xffccff00 }; // = colour::playhead
 inline juce::Colour text { 0xffeceef2 }; // = colour::textPrimary
 
 // --- fonts of the system (issue #142) ------------------------------------------------------------------
