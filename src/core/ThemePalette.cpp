@@ -22,13 +22,13 @@ std::uint32_t rgb (int r, int g, int b)
 
 // The built-in palette (the values ui/Theme.h shipped with before themes existed).
 constexpr Palette builtIn {
-    0xff0e0f12, 0xff15161a, 0xff1b1d22, 0xff23262c, 0xff2c2f37, 0xff363a43, 0xff434852, // bg0..bg6
-    0xff2a2d34, 0xff3b3f48,                                                             // border, borderStrong
+    0xff050506, 0xff0a0a0c, 0xff101014, 0xff17171d, 0xff1f1f27, 0xff2a2a35, 0xff363642, // bg0..bg6
+    0xff1c1c22, 0xff2e2e38,                                                             // border, borderStrong
     0xffeceef2, 0xffa1a6b0, 0xff767b85,                                                 // text (disabled: round 190je, 3.6:1 on bg3)
-    0xffe5383b, 0xfff2545a, 0xffc12a30, 0xff5c1f24, 0xffffffff, 0x2ee5383b,             // accent family
-    0xffc5c9d1, 0xff444955, 0xff2a2d34, 0xff4c3f46, 0xffe8a3a6,                         // knobs, steps (alt: stepOffAlt below)
-    0xff3a3e47, 0xff262930, 0xff1d1f24, 0xff17181c, 0xff1c1e23, 0xff16171b,             // grids, keys, rows
-    0xffb3545a, 0xffff6b6e, 0xff4a4e57, 0xff3a3e47,                                     // notes, LED
+    0xff00e5ff, 0xff5ff0ff, 0xff00b8cc, 0xff07545f, 0xff000000, 0x2e00e5ff,             // accent family
+    0xffc5c9d1, 0xff44444e, 0xff222228, 0xff3f4c4a, 0xffa3e8e6,                         // knobs, steps (alt: stepOffAlt below)
+    0xff33333c, 0xff1e1e24, 0xff17171c, 0xff0c0c0f, 0xff141419, 0xff0e0e11,             // grids, keys, rows
+    0xff54b3ad, 0xff6bfffa, 0xff4a4a54, 0xff33333c,                                     // notes, LED
     0xff747983                                                                          // outline (round 190je: 3.1:1 on bg4, 3.5:1 on bg3)
 };
 
@@ -527,7 +527,7 @@ const std::vector<Spec>& builtInThemes()
             return s;
         };
         return std::vector<Spec> {
-            make ("LYNX", defaultAccent, defaultBackground), make ("Ocean", 0xff3d8bfd, 0xff12161d), make ("Emerald", 0xff2fbf71, 0xff131715),
+            make ("SoundMentor", defaultAccent, defaultBackground), make ("Ocean", 0xff3d8bfd, 0xff12161d), make ("Emerald", 0xff2fbf71, 0xff131715),
             make ("Amber", 0xfff0a020, 0xff17150f),          make ("Violet", 0xff9d6bff, 0xff16141c), make ("Graphite", 0xffd5d8de, 0xff141414),
             // round 190yv (owner decision D1 of 190yl, audit K-a11yVision 5217cf / 79c356, K-theme 81e3bb): a light preset (LYNX's
             // red on a light grey: derivePalette's light branch, dark text) and a high-contrast one (pure black, a yellow accent

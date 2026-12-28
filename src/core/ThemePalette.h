@@ -12,8 +12,8 @@
 // text stays readable. With LYNX's default accent and background it gives exactly the built-in palette.
 namespace lynx::themes
 {
-constexpr std::uint32_t defaultAccent = 0xffe5383b;     // LYNX red
-constexpr std::uint32_t defaultBackground = 0xff15161a; // the app background (token bg1)
+constexpr std::uint32_t defaultAccent = 0xff00e5ff;     // SoundMentor neon cyan
+constexpr std::uint32_t defaultBackground = 0xff0a0a0c; // the app background (token bg1)
 
 // Round 190zg-c: the state colours ui/Theme.h does not derive from the palette (fixed meanings: record stays red, owner decision C4).
 // ui/Theme.h initialises its tokens from these, so the colour-vision checks (core/ColourVision.h) read what the app draws.
@@ -25,7 +25,7 @@ inline constexpr std::uint32_t meterLow = 0xff3ddc84;   // the meter's safe zone
 inline constexpr std::uint32_t meterMid = 0xfff5c542;   // the meter's hot zone
 inline constexpr std::uint32_t meterClip = 0xffff3b3f;  // clipping
 inline constexpr std::uint32_t automation = 0xff4cc9c0; // automation curves and clips
-inline constexpr std::uint32_t info = 0xff6ea8fe;       // secondary values (pan, links)
+inline constexpr std::uint32_t info = 0xffd4af37;       // secondary values (pan, links) — SoundMentor gold, the secondary brand colour
 inline constexpr std::uint32_t warning = 0xfff5b942;    // markers, missing items
 } // namespace fixed
 
@@ -82,10 +82,10 @@ struct ButtonLook
 
     bool operator== (const ButtonLook&) const = default;
 };
-// The fill under text on the accent (a primary / "on" text button). Owner 2026-11-27 (round 190sc): with LYNX's red it is
-// #DD3336, 4.56:1 with white (the 4.5 floor alone gave #DD3639, 4.51:1); another accent is deepened to the same ratio. The
-// flat kinds (icons on the accent) keep the brand red.
-constexpr std::uint32_t defaultAccentTextFill = 0xffdd3336;
+// The fill under text on the accent (a primary / "on" text button). Owner 2026-11-27 (round 190sc): with the brand
+// accent it is the deepened shade that keeps text at the 4.56 floor; another accent is deepened to the same ratio. The
+// flat kinds (icons on the accent) keep the brand accent. (SoundMentor rebrand: deep cyan under the neon accent.)
+constexpr std::uint32_t defaultAccentTextFill = 0xff0097a7;
 constexpr double accentTextContrastFloor = 4.56;
 std::uint32_t accentTextFill (const Palette& palette);
 // `hover` 0..1 (IconButton fades it over 120 ms); `on`: toggled on (or a primary button).

@@ -318,7 +318,7 @@ void drawSplashFrame (juce::Graphics& g, const SplashFrame& frame)
     // "LYNX SHARE" (v0.1.20 rename): "LYNX" big, "SHARE" under it in the accent colour, spaced out to the same
     // width; the letters slide in one after another
     {
-        const juce::String word ("LYNX"), word2 ("SHARE");
+        const juce::String word ("SOUND"), word2 ("MENTOR");
         const auto& big = fonts[0];
         const auto& small = fonts[1];
         const auto left = 300.0f;

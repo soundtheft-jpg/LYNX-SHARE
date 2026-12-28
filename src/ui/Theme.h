@@ -13,11 +13,11 @@ namespace lynx
 enum class ClipKind : std::uint8_t; // (core/Song.h)
 }
 
-// LYNX design tokens: the single source of colours, type sizes, spacing and radii for the whole UI,
+// SoundMentor design tokens: the single source of colours, type sizes, spacing and radii for the whole UI,
 // plus the LookAndFeel that draws every stock JUCE widget with them.
 //
-// Identity: dark, flat, high contrast, with one red accent used sparingly (selection, active
-// states, playhead/record, primary actions). Surfaces get lighter as they rise ("elevation").
+// Identity (SoundMentor): black-dominant, high contrast, one neon-cyan accent used sparingly (selection,
+// active states, playhead, primary actions) and gold as the secondary. Surfaces get lighter as they rise ("elevation").
 namespace lynx::theme
 {
 // --- colours -----------------------------------------------------------------------------------
@@ -26,16 +26,16 @@ namespace lynx::theme
 namespace colour
 {
 // backgrounds by elevation (0 = deepest)
-inline juce::Colour bg0 { 0xff0e0f12 };   // editor canvases, insets, meter wells
-inline juce::Colour bg1 { 0xff15161a };   // app background, menu bar, status bar
-inline juce::Colour bg2 { 0xff1b1d22 };   // panels (browser, rack, mixer strips)
-inline juce::Colour bg3 { 0xff23262c };   // raised surfaces: toolbar, headers, popups
-inline juce::Colour bg4 { 0xff2c2f37 };   // controls at rest
-inline juce::Colour bg5 { 0xff363a43 };   // controls hovered
-inline juce::Colour bg6 { 0xff434852 };   // controls pressed / neutral "on"
+inline juce::Colour bg0 { 0xff050506 };   // editor canvases, insets, meter wells
+inline juce::Colour bg1 { 0xff0a0a0c };   // app background, menu bar, status bar
+inline juce::Colour bg2 { 0xff101014 };   // panels (browser, rack, mixer strips)
+inline juce::Colour bg3 { 0xff17171d };   // raised surfaces: toolbar, headers, popups
+inline juce::Colour bg4 { 0xff1f1f27 };   // controls at rest
+inline juce::Colour bg5 { 0xff2a2a35 };   // controls hovered
+inline juce::Colour bg6 { 0xff363642 };   // controls pressed / neutral "on"
 
-inline juce::Colour border { 0xff2a2d34 };       // hairlines between areas
-inline juce::Colour borderStrong { 0xff3b3f48 }; // control outlines
+inline juce::Colour border { 0xff1c1c22 };       // hairlines between areas
+inline juce::Colour borderStrong { 0xff2e2e38 }; // control outlines
 inline juce::Colour outline { 0xff747983 };      // outlines that must read at 3:1 on the panels, bg4 included (round 190je: buttons, fields)
 
 inline juce::Colour textPrimary { 0xffeceef2 };
@@ -45,22 +45,22 @@ inline juce::Colour textDisabled { 0xff767b85 }; // round 190je: 3.6:1 on bg3 (w
 // 0.45 and 0.5 in places; 0.45 was the most used). textPrimary itself goes to textDisabled instead.
 inline constexpr float disabledAlpha = 0.45f;
 
-// the red accent
-inline juce::Colour accent { 0xffe5383b };
-inline juce::Colour accentHover { 0xfff2545a };
-inline juce::Colour accentPressed { 0xffc12a30 };
-inline juce::Colour accentMuted { 0xff5c1f24 };  // tinted backgrounds (armed, selected rows)
-inline juce::Colour onAccent { 0xffffffff };     // text/icons drawn on the accent
+// the neon accent (SoundMentor cyan; gold is the secondary, see themes::fixed::info)
+inline juce::Colour accent { 0xff00e5ff };
+inline juce::Colour accentHover { 0xff5ff0ff };
+inline juce::Colour accentPressed { 0xff00b8cc };
+inline juce::Colour accentMuted { 0xff07545f };  // tinted backgrounds (armed, selected rows)
+inline juce::Colour onAccent { 0xff000000 };     // text/icons drawn on the accent
 
 // semantic
-inline juce::Colour selection { 0xffe5383b }; // = accent: selected notes/clips outline
-inline juce::Colour selectionFill { 0x2ee5383b };               // selection rectangles
-inline juce::Colour playhead { 0xffe5383b }; // = accent
+inline juce::Colour selection { 0xff00e5ff }; // = accent: selected notes/clips outline
+inline juce::Colour selectionFill { 0x2e00e5ff };               // selection rectangles
+inline juce::Colour playhead { 0xff00e5ff }; // = accent
 inline juce::Colour record { themes::fixed::record };
 inline juce::Colour automation { themes::fixed::automation };                   // automation curves and clips
 inline juce::Colour info { themes::fixed::info };                         // secondary values (pan, links)
 inline juce::Colour ledOn { themes::fixed::ledOn };                        // "active/unmuted" LEDs
-inline juce::Colour ledOff { 0xff3a3e47 };
+inline juce::Colour ledOff { 0xff33333c };
 inline juce::Colour warning { themes::fixed::warning };                      // markers, missing items
 inline juce::Colour meterLow { themes::fixed::meterLow };
 inline juce::Colour meterMid { themes::fixed::meterMid };
@@ -74,25 +74,25 @@ inline float meterRedAt (float ownDb) noexcept { return meterZonesOwn ? meterRed
 
 // step sequencer / editors
 inline juce::Colour knobArc { 0xffc5c9d1 };     // rotary value arcs at rest (accent while touched)
-inline juce::Colour knobTrack { 0xff444955 };   // the unlit part of a knob's ring (reads on every panel surface)
-inline juce::Colour stepOff { 0xff2a2d34 };
-inline juce::Colour stepOffAlt { 0xff4c3f46 };   // every other group of 4 steps (a dull reddish grey, round 170a2)
-inline juce::Colour stepOn { 0xffe5383b }; // = accent
-inline juce::Colour stepNote { 0xffe8a3a6 };     // a step that only has a Piano Roll note
-inline juce::Colour gridBar { 0xff3a3e47 };      // bar lines
-inline juce::Colour gridBeat { 0xff262930 };     // beat lines
-inline juce::Colour gridStep { 0xff1d1f24 };     // step lines
+inline juce::Colour knobTrack { 0xff44444e };   // the unlit part of a knob's ring (reads on every panel surface)
+inline juce::Colour stepOff { 0xff222228 };
+inline juce::Colour stepOffAlt { 0xff3f4c4a };   // every other group of 4 steps (a dull reddish grey, round 170a2)
+inline juce::Colour stepOn { 0xff00e5ff }; // = accent
+inline juce::Colour stepNote { 0xffa3e8e6 };     // a step that only has a Piano Roll note
+inline juce::Colour gridBar { 0xff33333c };      // bar lines
+inline juce::Colour gridBeat { 0xff1e1e24 };     // beat lines
+inline juce::Colour gridStep { 0xff17171c };     // step lines
 inline juce::Colour keyWhite { 0xffd9dbe0 };
-inline juce::Colour keyBlack { 0xff17181c };
-inline juce::Colour rowWhite { 0xff1c1e23 };     // Piano Roll rows of white keys
-inline juce::Colour rowBlack { 0xff16171b };     // rows of black keys
-inline juce::Colour noteSoft { 0xffb3545a };     // note colour at velocity 0
-inline juce::Colour noteHard { 0xffff6b6e };     // note colour at velocity 1
-inline juce::Colour noteMuted { 0xff4a4e57 };
+inline juce::Colour keyBlack { 0xff0c0c0f };
+inline juce::Colour rowWhite { 0xff141419 };     // Piano Roll rows of white keys
+inline juce::Colour rowBlack { 0xff0e0e11 };     // rows of black keys
+inline juce::Colour noteSoft { 0xff54b3ad };     // note colour at velocity 0
+inline juce::Colour noteHard { 0xff6bfffa };     // note colour at velocity 1
+inline juce::Colour noteMuted { 0xff4a4a54 };
 inline juce::Colour audioClip { 0xff5a87b8 };
 // issue #238 (round 190od): Playlist tracks, mixer tracks and channels without a colour of their own (FL's grey; Settings ›
 // Theme › Tracks)
-inline juce::Colour defaultTrack { 0xff485156 };
+inline juce::Colour defaultTrack { 0xff4a4a52 };
 } // namespace colour
 
 // Round 190zg-c (audit C10, K-consistency adb1b3 / K-theme 5a2caf): ONE scale of accent alphas, so a tint of the accent
@@ -674,18 +674,18 @@ juce::Colour drawDigitDisplay (juce::Graphics& g, juce::Rectangle<float> box, bo
 void drawKnob (juce::Graphics& g, juce::Rectangle<float> bounds, float value01, bool bipolar, juce::Colour arc, bool hover = false);
 
 // --- legacy names (kept so code written against the old palette keeps compiling) ---------------
-inline juce::Colour window { 0xff15161a }; // = colour::bg1
-inline juce::Colour panel { 0xff1b1d22 }; // = colour::bg2
-inline juce::Colour toolbar { 0xff23262c }; // = colour::bg3
-inline juce::Colour channelButton { 0xff2c2f37 }; // = colour::bg4
-inline juce::Colour channelButtonSelected { 0xff434852 }; // = colour::bg6
-inline juce::Colour knobBackground { 0xff0e0f12 }; // = colour::bg0
-inline juce::Colour stepOn { 0xffe5383b }; // = colour::stepOn
-inline juce::Colour stepOnOffGrid { 0xffe8a3a6 }; // = colour::stepNote
-inline juce::Colour accentOrange { 0xffe5383b }; // = colour::accent
+inline juce::Colour window { 0xff0a0a0c }; // = colour::bg1
+inline juce::Colour panel { 0xff101014 }; // = colour::bg2
+inline juce::Colour toolbar { 0xff17171d }; // = colour::bg3
+inline juce::Colour channelButton { 0xff1f1f27 }; // = colour::bg4
+inline juce::Colour channelButtonSelected { 0xff363642 }; // = colour::bg6
+inline juce::Colour knobBackground { 0xff050506 }; // = colour::bg0
+inline juce::Colour stepOn { 0xff00e5ff }; // = colour::stepOn
+inline juce::Colour stepOnOffGrid { 0xffa3e8e6 }; // = colour::stepNote
+inline juce::Colour accentOrange { 0xff00e5ff }; // = colour::accent
 inline juce::Colour accentGreen { 0xff3ddc84 }; // = colour::ledOn
-inline juce::Colour accentBlue { 0xff6ea8fe }; // = colour::info
-inline juce::Colour playhead { 0xffe5383b }; // = colour::playhead
+inline juce::Colour accentBlue { 0xffd4af37 }; // = colour::info
+inline juce::Colour playhead { 0xff00e5ff }; // = colour::playhead
 inline juce::Colour text { 0xffeceef2 }; // = colour::textPrimary
 
 // --- fonts of the system (issue #142) ------------------------------------------------------------------

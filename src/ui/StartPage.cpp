@@ -119,7 +119,7 @@ public:
         templateList.setComponentID ("startpage.templates");
         templateList.setRowSelectedOnMouseDown (false); // (issue #418: a press can start a drag; the click opens on release)
 
-        atStart.setButtonText (tr ("Show the start page when LYNX starts"));
+        atStart.setButtonText (tr ("Show the start page when SoundMentor starts"));
         atStart.setToggleState (host.showAtStart, juce::dontSendNotification);
         atStart.setComponentID ("startpage.atStart");
         atStart.onClick = [this] { if (host.setShowAtStart) host.setShowAtStart (atStart.getToggleState()); };
