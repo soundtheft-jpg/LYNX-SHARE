@@ -615,6 +615,7 @@ inline float noiseSign (std::int64_t n) noexcept
 #include "core/MidiDrop.h"
 #include "core/TakeCleanup.h"
 #include "core/TrackOnly.h"
+#include "core/LinearMigration.h" // SoundMentor: the Linear-mode profile migration (LinearV3Check.inc)
 #include "core/SongWrap.h" // round 190uq: --round190uqtest
 #include "core/FontPreview.h" // round 190us: --round190ustest
 #include "core/Instruments.h" // (round 190us: hostTimeline)
@@ -4729,6 +4730,20 @@ public:
             const auto shots = i + 2 < args.size() && ! args[i + 2].startsWith ("--") ? args[i + 2].unquoted() : juce::String();
             const auto result = round190ukCheck (log, shots);
             juce::File (args[i + 1].unquoted()).replaceWithText (log + "round190uk=" + result + "\n");
+            setApplicationReturnValue (result == "OK" ? 0 : 1);
+            quit();
+            return;
+            wentOn = true; }))
+                return;
+        }
+        if (args.contains ("--linearv3test"))
+        {
+            if (! startupBlock ([&] (bool& wentOn) {
+            // LYNX --linearv3test report.txt (SoundMentor, Linear mode v3: the profile migration, the ableton
+            // keys cold, THE WORLD button, the arrangement-first Studio; also in --selftest): src/LinearV3Check.inc
+            const auto i = args.indexOf ("--linearv3test");
+            const auto result = linearV3Check();
+            juce::File (args[i + 1].unquoted()).replaceWithText ("linear_v3=" + result + "\n");
             setApplicationReturnValue (result == "OK" ? 0 : 1);
             quit();
             return;
@@ -17240,6 +17255,7 @@ private:
         const auto stemsResult = LYNX_SELFTEST_CHECK (stemsSinglePassSelfTest()); // round 190gj
         const auto exportFormatsResult = LYNX_SELFTEST_CHECK (lynx::shortexport::formatsCheck()); // AIFF and M4A (owner decision D5)
         const auto hotfix190qpWfResult = LYNX_SELFTEST_CHECK (hotfix190qpWfCheck()); // round 190qp (0.1.31.1): track clips' notes, Export... with folders
+        const auto linearV3Result = LYNX_SELFTEST_CHECK (linearV3Check()); // SoundMentor (Linear mode v3): the migration, the ableton keys cold, THE WORLD, the arrangement-first Studio
         const auto sweep190reResult = LYNX_SELFTEST_CHECK (sweep190reSelfTest()); // round 190re: the 0.1.32 regression sweep's fast part (src/Sweep190re.inc)
         const auto renderAgainResult = LYNX_SELFTEST_CHECK (lynx::renderagain::check()); // round 190ou: offline renders made again
         const auto determinismResult = LYNX_SELFTEST_CHECK (lynx::determinism190po::check()); // round 190po: one render on any threads (Windows' x87)
@@ -17299,6 +17315,7 @@ private:
                         && round191oResult == "OK" // (round 191o)
                         && slowHost191pResult == "OK" // (round 191p)
                         && hotfix190qpWfResult == "OK" // (round 190qp)
+                        && linearV3Result == "OK" // (SoundMentor, Linear mode v3)
                         && sweep190reResult == "OK" // (round 190re)
                         && renderAgainResult.startsWith ("OK") && determinismResult.startsWith ("OK")
                         && remoteHistoryResult.startsWith ("OK") && hostedStateLockResult.startsWith ("OK")
@@ -17606,6 +17623,7 @@ private:
                << "renderagain190ou=" << renderAgainResult << "\n"
                << "determinism190po=" << determinismResult << "\n"
                << "hotfix190qp_wf=" << hotfix190qpWfResult << "\n"
+               << "linear_v3=" << linearV3Result << "\n"
                << "sweep190re=" << sweep190reResult << "\n"
                << "metronome=" << metronomeResult << " (FL sounds " << metronomeFlSounds << "/" << lynx::metronome::soundCount
                << ", downbeat peak " << juce::String (metronomeMaster, 4) << ")\n";
@@ -28992,6 +29010,7 @@ private:
 #include "Hotfix190qpTest.inc" // round 190qp: imported automation heard and shown (issue #253)
 #include "Sweep190re.inc" // round 190re: the 0.1.32 regression sweep (open, layouts, panels, reload, undo)
 #include "Hotfix190qpWf.inc" // round 190qp: 0.1.31.1 hotfix (track clips open their notes; Export... with folders in the name)
+#include "LinearV3Check.inc" // SoundMentor: Linear mode v3 (the migration, the ableton keys cold, THE WORLD, the arrangement-first Studio)
 #include "Issue282Check.inc" // round 190qs: issue #282, FL's trial mark and the Patcher generator in Export to FL Studio
 #include "ToolbarShot190qg.inc" // round 190qg: the toolbar never hides anything silently (walk, pictures)
 #include "Issues190qrCheck.inc" // round 190qr: issues #274-#281 (markers, rack meter, zoom, extras)

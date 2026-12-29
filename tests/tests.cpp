@@ -179,6 +179,8 @@
 #include "core/LiveRecordView.h"
 #include "core/Recorder.h"
 #include "core/KeyMap.h"
+#include "core/LinearMigration.h" // SoundMentor: the Linear-mode profile migration (v3)
+#include "core/TrackOnly.h"       // SoundMentor: Linear mode (its template)
 #include "core/OsKeys.h"
 #include "core/KeyText.h"
 #include "core/NoLength.h"
@@ -7414,6 +7416,75 @@ TEST (workflow_workspace_layout)
     CHECK ((snap ({ 304, 50, 200, 100 }, { { 0, 0, 300, 400 } }, 1000, 500, 2) == Rect { 304, 50, 200, 100 })); // out of range
     CHECK ((snap ({ 100, 100, 195, 100 }, { { 300, 0, 300, 400 } }, 1000, 500, 8, right) == Rect { 100, 100, 200, 100 }));
     CHECK ((snap ({ 100, 100, 195, 100 }, { { 300, 1000, 300, 400 } }, 2000, 2000, 8, right) == Rect { 100, 100, 195, 100 })); // not facing
+}
+
+TEST (workflow_linear_v3)
+{
+    // SoundMentor's Linear mode, v3 (2026-12-28): the fixes for the owner's hands-on verdict on build v2.
+    using namespace lynx::keys;
+    const lynx::oskeys::Platform mac { lynx::oskeys::Os::mac, lynx::oskeys::Desktop::none };
+    const auto coreKeys = [] (KeyMap& map) {
+        CHECK (map.find ({ 'D', ctrl }, Context::playlist, false) == "playlist.duplicate");
+        CHECK (map.find ({ 'D', ctrl }, Context::pianoRoll, false) == "pianoRoll.duplicate");
+        CHECK (map.find ({ 'D', ctrl }, Context::channelRack, false) == "rack.clone"); // (the rack's focus does not eat Cmd+D)
+        CHECK (map.find ({ 'U', ctrl }, Context::pianoRoll, false) == "pianoRoll.quickQuantize");
+        CHECK (map.find ({ 'J', ctrl }, Context::playlist, false) == "playlist.consolidateClips");
+        CHECK (map.find ({ 'L', ctrl }, Context::playlist, false) == "playlist.loopSwitch");
+        CHECK (map.find ({ 'R', ctrl }, Context::playlist, false) == "tracks.rename");
+        CHECK (map.find ({ 'G', ctrl }, Context::playlist, false) == "tracks.group");
+        CHECK (map.find ({ 'T', ctrl }, Context::global, false) == "tracks.insertAudio");
+        CHECK (map.find ({ 'T', (std::uint8_t) (ctrl | shift) }, Context::global, false) == "tracks.insertMidi");
+        CHECK (map.find ({ 'M', (std::uint8_t) (ctrl | shift) }, Context::playlist, false) == "tracks.insertMidiClip");
+    };
+    // a stale keys.json that restates the defaults (an early build wrote every action) no longer pins
+    // the FL keys under the ableton set; a genuine override still wins
+    {
+        KeyMap pinned (mac);
+        CHECK (pinned.loadJson (KeyMap (mac).toJson()));
+        pinned.setShortcutSet (ShortcutSet::ableton);
+        coreKeys (pinned);
+        KeyMap own (mac);
+        CHECK (own.loadJson (R"({"playlist.duplicate": ["Ctrl+Shift+D"]})"));
+        own.setShortcutSet (ShortcutSet::ableton);
+        CHECK (own.find ({ 'D', (std::uint8_t) (ctrl | shift) }, Context::playlist, false) == "playlist.duplicate");
+        CHECK (own.find ({ 'D', ctrl }, Context::playlist, false).empty());
+    }
+    // the migration: the stale state backed up and set aside, Linear mode on, the rest of the profile
+    // (the plug-in database above all) untouched, and never a second run
+    {
+        namespace fs = std::filesystem;
+        const auto dir = fs::temp_directory_path() / "lynx-linear-v3-tests";
+        fs::remove_all (dir);
+        fs::create_directories (dir / "Presets" / "Plugins");
+        const auto put = [] (const fs::path& p, const std::string& text) { std::ofstream (p, std::ios::binary) << text; };
+        put (dir / "keys.json", KeyMap (mac).toJson());
+        put (dir / "workspace.txt", "a saved FL workspace");
+        put (dir / "workspace-pattern.txt", "a saved FL workspace");
+        put (dir / "ui-options.txt", "metronome=1\ntrackOnly=0\n");
+        put (dir / "Presets" / "Plugins" / "db.txt", "the plug-in database");
+        const auto report = lynx::linearmigration::run (dir.string());
+        CHECK (report.ran);
+        CHECK (! fs::exists (dir / "keys.json") && ! fs::exists (dir / "workspace.txt") && ! fs::exists (dir / "workspace-pattern.txt"));
+        CHECK (fs::exists (dir / "pre-linear-v3" / "keys.json") && fs::exists (dir / "pre-linear-v3" / "workspace.txt"));
+        CHECK (fs::exists (dir / "Presets" / "Plugins" / "db.txt"));
+        std::ifstream in (dir / "ui-options.txt");
+        const std::string options ((std::istreambuf_iterator<char> (in)), std::istreambuf_iterator<char>());
+        CHECK (options.find ("trackOnly=1") != std::string::npos && options.find ("trackOnly=0") == std::string::npos);
+        CHECK (options.find ("metronome=1") != std::string::npos);
+        CHECK (! lynx::linearmigration::run (dir.string()).ran);
+        fs::remove_all (dir);
+    }
+    // the arrangement-first default layout, and the Linear template's Song mode
+    {
+        using namespace lynx::workspace;
+        const auto l = Layout::makeLinearDefault (1680, 1050);
+        CHECK (l[Panel::browser].visible && l[Panel::playlist].visible && l[Panel::pianoRoll].visible);
+        CHECK (! l[Panel::channelRack].visible && ! l[Panel::mixer].visible);
+        CHECK (l.focused == Panel::playlist);
+        CHECK (l[Panel::pianoRoll].bounds.y >= l[Panel::playlist].bounds.bottom());
+        CHECK (l[Panel::playlist].bounds.h > l[Panel::pianoRoll].bounds.h);
+        CHECK (lynx::trackonly::linearTemplate().mode == lynx::PlayMode::song);
+    }
 }
 
 TEST (workflow_control_math)
