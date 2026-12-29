@@ -3174,7 +3174,7 @@ struct RackView::Impl
     {
         if (auto n = nodeFromFile (file))
             return dropNode (std::move (*n), p);
-        ui::postHint ({ tr ("LYNX SHARE can't build a device from this preset. Try another preset."), {} }, 3000);
+        ui::postHint ({ tr ("SoundMentor can't build a device from this preset. Try another preset."), {} }, 3000);
         return false;
     }
     int dropMarkerX = -1; // a drop over the devices pane: where it lands (paintDevices draws the marker)
@@ -4488,7 +4488,7 @@ std::optional<ChannelDef> instrumentFromLivePreset (const juce::File& file, juce
             p->channel.name = file.getFileNameWithoutExtension().toStdString();
         return std::move (p->channel);
     }
-    error = tr ("LYNX SHARE can't build an instrument from this preset. Try another preset.");
+    error = tr ("SoundMentor can't build an instrument from this preset. Try another preset.");
     return std::nullopt;
 }
 
@@ -4512,7 +4512,7 @@ void saveLivePreset (AudioEngine& engine, RackLocator locate, const juce::String
         if (doc == nullptr)
             return;
         AlsExportOptions options;
-        options.creator = "LYNX SHARE";
+        options.creator = "SoundMentor";
         auto& host = engine.getPluginHost();
         options.pluginRecord = [&host] (const PluginRef& ref, bool instrument) { return host.flWrapperRecord (ref, instrument); };
         const auto result = exportLiveRackPreset (*doc, name.toStdString(), options);

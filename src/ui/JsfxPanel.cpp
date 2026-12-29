@@ -206,7 +206,7 @@ private:
         if (jsfx::scriptChanged (instance))
             return tr ("The script changed since this project was saved: its settings may not fit.");
         if (jsfx::hasGfx (instance))
-            return tr ("This script draws its own display; LYNX SHARE shows its sliders.");
+            return tr ("This script draws its own display; SoundMentor shows its sliders.");
         return {};
     }
     // Issue #568 (round 193a): a script that hides all its sliders (they are in its own display, which LYNX does not draw)

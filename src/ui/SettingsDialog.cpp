@@ -923,7 +923,7 @@ class FlFolderRow final : public juce::Component
 public:
     FlFolderRow (bool isPersistent, std::function<void()> changed) : persistent (isPersistent), onChanged (std::move (changed))
     {
-        styleNote (note, tr ("LYNX SHARE reads FL Studio's presets and engine data from this installation and never writes there."));
+        styleNote (note, tr ("SoundMentor reads FL Studio's presets and engine data from this installation and never writes there."));
         styleNote (status, {});
         for (auto* l : { &note, &status })
             addAndMakeVisible (*l);
@@ -1027,7 +1027,7 @@ private:
         {
             // (owner review 11-25: a folder that is there but holds no FL is not "a drive that is not mounted")
             if (f.saved.status == flinstall::Status::notReadable)
-                lines.add (tr ("LYNX SHARE may not read the saved folder: check the drive's mount options and permissions. It is kept."));
+                lines.add (tr ("SoundMentor may not read the saved folder: check the drive's mount options and permissions. It is kept."));
             else if (f.saved.status == flinstall::Status::missing)
                 lines.add (tr ("The saved folder is not there now. It is kept and used again when the drive is mounted.")); // (the box shows it: round 190ti)
             else
@@ -1035,7 +1035,7 @@ private:
         }
         if (! f.fl.installDir.isDirectory())
         {
-            lines.add (tr ("No FL Studio installation was found. The engines play LYNX SHARE's own data sets."));
+            lines.add (tr ("No FL Studio installation was found. The engines play SoundMentor's own data sets."));
             return lines.joinIntoString ("\n");
         }
         const auto where = f.fl.installDir.getFullPathName();
@@ -1125,7 +1125,7 @@ private:
                     return;
                 }
                 case flinstall::Status::notReadable:
-                    row.setStatus (tr ("LYNX SHARE may not read this folder: {0}. Check the drive's mount options and permissions. Nothing was changed.", { folder }));
+                    row.setStatus (tr ("SoundMentor may not read this folder: {0}. Check the drive's mount options and permissions. Nothing was changed.", { folder }));
                     return;
                 case flinstall::Status::userData:
                     row.setStatus (tr ("This is FL Studio's user data folder, not the installation. Choose the folder FL Studio is installed in. Nothing was changed."));
@@ -1340,7 +1340,7 @@ public:
         // Round 190fn (decision O1, LYNX's own): FL Studio Mobile's factory content for .flm projects, from the user's own
         // copy of the app's "Resources" folder (FL's copy, when FL is installed, is searched after these)
         flmResources = std::make_unique<FolderList> (
-            tr ("FL Studio Mobile resources"), tr ("Factory sounds for .flm projects: the app's own Resources folder. LYNX SHARE ships none."),
+            tr ("FL Studio Mobile resources"), tr ("Factory sounds for .flm projects: the app's own Resources folder. SoundMentor ships none."),
             [persistent, sample] {
                 juce::StringArray list;
                 if (persistent)

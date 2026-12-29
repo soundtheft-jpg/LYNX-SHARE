@@ -63,7 +63,7 @@ juce::File folder();
 // (unless LYNX_WINDOWS=1), a path too long for one message, or the window gone; the second start then opens the file in a
 // window of its own, as before.
 bool handOff (const juce::File& file);
-// Settings › General › Start-up › "Open projects in the LYNX SHARE window already running" (on by default; the
+// Settings › General › Start-up › "Open projects in the SoundMentor window already running" (on by default; the
 // settings folder's open-in-running.txt, read before any window exists).
 bool handOffEnabled();
 void setHandOffEnabled (bool on);

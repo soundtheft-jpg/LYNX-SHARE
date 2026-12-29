@@ -283,12 +283,12 @@ public:
         styleNote (remoteStatus, tr (remoteui::status()));
         add (oscButton); // round 190zz-C (I-remoteControl fc6f76 / 6ea82d, LYNX's own): OSC and the phone remote
         oscButton.setButtonText (tr ("OSC and phone remote..."));
-        oscButton.setTooltip (tr ("Control LYNX SHARE from TouchOSC, Lemur or a phone or tablet (off until you turn it on)"));
+        oscButton.setTooltip (tr ("Control SoundMentor from TouchOSC, Lemur or a phone or tablet (off until you turn it on)"));
         oscButton.onClick = [] { remoteui::showOscDialog(); };
         startTimerHz (2);
 
         styleLabel (languageLabel, tr ("Language"));
-        styleNote (languageNote, tr ("A new language is applied when LYNX SHARE restarts."));
+        styleNote (languageNote, tr ("A new language is applied when SoundMentor restarts."));
         int id = 1;
         for (const auto& l : i18n::languages())
         {
@@ -391,13 +391,13 @@ public:
                                       "use the least CPU (laptops, slower computers)."));
         // round 190zh (audit M-idle 8f60a4, a LYNX extra): the moving views at most 30 times a second while another
         // application has the focus (Windows, macOS; ui/FrameTicker.h backgroundCap)
-        toggle (backgroundSlow, tr ("Slower animation while LYNX SHARE is in the background (saves CPU)"), options.backgroundAnimationCap,
+        toggle (backgroundSlow, tr ("Slower animation while SoundMentor is in the background (saves CPU)"), options.backgroundAnimationCap,
                 [this] (bool on) { options.backgroundAnimationCap = on; });
         add (backgroundSlow);
        #if ! (JUCE_WINDOWS || JUCE_MAC)
         backgroundSlow.setVisible (false);
        #endif
-        toggle (gpuRendering, tr ("Draw with the GPU (Direct2D). Turn off if LYNX SHARE crashes in the graphics driver or the screen flickers"),
+        toggle (gpuRendering, tr ("Draw with the GPU (Direct2D). Turn off if SoundMentor crashes in the graphics driver or the screen flickers"),
                 options.gpuRendering, [this] (bool on) { options.gpuRendering = on; });
        #if ! JUCE_WINDOWS
         gpuRendering.setVisible (false);
@@ -443,15 +443,15 @@ public:
                 [this] (bool on) { options.scanAtStart = on; });
         // round 190fq (LYNX's own): the start-up note about supporting LYNX SHARE on Ko-fi (ui/SupportLynx.h)
         toggle (supportNoteBox, tr ("Show the support note"), options.supportNote, [this] (bool on) { options.supportNote = on; });
-        supportNoteBox.setTooltip (tr ("Now and then at start-up, a small note in a corner about supporting LYNX SHARE on Ko-fi. "
+        supportNoteBox.setTooltip (tr ("Now and then at start-up, a small note in a corner about supporting SoundMentor on Ko-fi. "
                                        "Donating is optional and never unlocks anything."));
         // round 190xd (FL opens a double-clicked project in the FL already running): a second start hands its file over
         toggle (openInRunning, tr ("Open double-clicked projects in the window already running"), options.openInRunning,
                 [this] (bool on) { options.openInRunning = on; });
-        openInRunning.setTooltip (tr ("A project opened from the file manager while LYNX SHARE runs opens in the running window, as in FL Studio. "
+        openInRunning.setTooltip (tr ("A project opened from the file manager while SoundMentor runs opens in the running window, as in FL Studio. "
                                       "Off: it opens in a window of its own. File > Open in new window always opens a new one."));
         // the AppImage on Linux (round 161): its menu entry and the .lynx file type, in the user's ~/.local/share
-        toggle (menuEntry, tr ("Show LYNX SHARE in the applications menu and open .lynx files with it"), options.menuEntry,
+        toggle (menuEntry, tr ("Show SoundMentor in the applications menu and open .lynx files with it"), options.menuEntry,
                 [this] (bool on) { options.menuEntry = on; });
         menuEntry.setVisible (runningAsAppImage() && ! appImageInMenuByManager()); // (issue #278: a manager has it in the menu)
 
@@ -629,16 +629,16 @@ public:
         // round 190jg: Bitwig's plugin hosting modes (was the toggle "Run plugins in a separate process")
         styleLabel (sandboxLabel, tr ("Plugin processes"));
         // (ordered from the most isolated; the id is the mode + 1, engine/PluginSandbox.h SandboxMode)
-        sandboxBox.addItem (tr ("In LYNX SHARE's process (fastest)"), 1);
+        sandboxBox.addItem (tr ("In SoundMentor's process (fastest)"), 1);
         sandboxBox.addItem (tr ("Each plugin instance in its own process"), 2);
         sandboxBox.addItem (tr ("One process per plugin (all its instances)"), 5);
         sandboxBox.addItem (tr ("One process per plugin vendor"), 3);
         sandboxBox.addItem (tr ("All plugins in one process"), 4);
         sandboxBox.setSelectedId (juce::jlimit (0, 4, options.pluginSandbox) + 1, juce::dontSendNotification);
         sandboxBox.onChange = [this] { change ([&] { options.pluginSandbox = sandboxBox.getSelectedId() - 1; }); };
-        styleNote (sandboxNote, tr ("A plugin that crashes takes down only its own process, never LYNX SHARE.") + " "
+        styleNote (sandboxNote, tr ("A plugin that crashes takes down only its own process, never SoundMentor.") + " "
                                     + tr ("Applies to plugins opened from now on; reopen the project to move the others."));
-        toggle (substitutes, tr ("Substitute missing plugins with LYNX SHARE equivalents"), options.pluginSubstitutes,
+        toggle (substitutes, tr ("Substitute missing plugins with SoundMentor equivalents"), options.pluginSubstitutes,
                 [this] (bool on) { options.pluginSubstitutes = on; });
         styleNote (substitutesNote, tr ("A project keeps the original plugin and uses it again once it is installed."));
         toggle (sampleAccurate, tr ("Sample-accurate automation for CLAP and VST3 plugins"), options.sampleAccurateAutomation,
@@ -741,13 +741,13 @@ public:
         crashBox.addItem (tr ("Never send"), 3);
         crashBox.setSelectedId (juce::jlimit (0, 2, options.crashReports) + 1, juce::dontSendNotification);
         crashBox.onChange = [this] { change ([&] { options.crashReports = crashBox.getSelectedId() - 1; }); };
-        styleNote (crashNote, tr ("A report holds LYNX SHARE's version, your system and audio device, the crash or freeze file and the last steps, without "
+        styleNote (crashNote, tr ("A report holds SoundMentor's version, your system and audio device, the crash or freeze file and the last steps, without "
                                   "your name, file names or projects. It goes to lynx-share.com only with your consent (Help > Report a problem... "
                                   "sends one by hand)."));
         // round 190xv: the opt-in anonymous session counter (ui/SessionCounter.h), off by default
         toggle (sessionCounter, tr ("Count sessions (anonymous, helps measure stability)"), options.sessionCounter,
                 [this] (bool on) { options.sessionCounter = on; });
-        styleNote (sessionCounterNote, tr ("When a session ends, LYNX SHARE sends only its version, the system family (Windows, macOS or Linux), "
+        styleNote (sessionCounterNote, tr ("When a session ends, SoundMentor sends only its version, the system family (Windows, macOS or Linux), "
                                            "the processor type, how it ended (closed, crashed, froze or stopped otherwise) and its rough length. No ID, "
                                            "no name, no file; your address is not stored. Off by default."));
         sessionCounter.setTooltip (sessionCounterNote.getText());
@@ -762,10 +762,10 @@ public:
         channelBox.setSelectedId (juce::jlimit (0, 1, options.updateChannel) + 1, juce::dontSendNotification);
         channelBox.onChange = [this] { change ([&] { options.updateChannel = channelBox.getSelectedId() - 1; }); };
         channelBox.setTooltip (tr ("Stable offers only final versions. Beta also offers test versions, which come sooner and may have more bugs."));
-        styleNote (updatesNote, tr ("At start-up LYNX SHARE asks GitHub for the newest version number (nothing about you is sent) and shows a bar "
+        styleNote (updatesNote, tr ("At start-up SoundMentor asks GitHub for the newest version number (nothing about you is sent) and shows a bar "
                                     "when a new version is out. Help > Check for updates... asks at any time.")
                                     // round 190ns (issue #233)
-                                    + " " + tr ("Off, LYNX SHARE never goes online by itself: plugin scans and everything else stay on this computer."));
+                                    + " " + tr ("Off, SoundMentor never goes online by itself: plugin scans and everything else stay on this computer."));
         // round 190qx: a control with a note under it says the same when pointed at
         checkUpdates.setTooltip (updatesNote.getText());
         crashBox.setTooltip (crashNote.getText());
@@ -799,7 +799,7 @@ public:
             if (hooks.offlineChanged)
                 hooks.offlineChanged();
         };
-        styleNote (offlineNote, offline::forced() ? tr ("On for this run: LYNX SHARE was started with LYNX_OFFLINE or --offline.")
+        styleNote (offlineNote, offline::forced() ? tr ("On for this run: SoundMentor was started with LYNX_OFFLINE or --offline.")
                                                   : tr ("No update check, crash report upload, model download or live session. Projects, plugins and "
                                                         "the Remote Control API on this computer keep working."));
         offlineMode.setTooltip (offlineNote.getText());
@@ -812,9 +812,9 @@ public:
             words (layoutStyleBox, "FL Studio Ableton Live BandLab GarageBand session view arrangement simple mode workflow");
             alsSessionBox.setTooltip (tr ("Where the Session View clips of an Ableton Live set (.als) go when it opens: the Clip grid or the Playlist"));
             words (alsSessionBox, "Ableton Live als session view import clips");
-            languageBox.setTooltip (tr ("A new language is applied when LYNX SHARE restarts."));
+            languageBox.setTooltip (tr ("A new language is applied when SoundMentor restarts."));
             words (languageBox, "translation idioma locale");
-            fontBox.setTooltip (tr ("The typeface of the menus, buttons and labels. Applied when LYNX SHARE restarts."));
+            fontBox.setTooltip (tr ("The typeface of the menus, buttons and labels. Applied when SoundMentor restarts."));
             words (fontBox, "font typeface");
             fontReset.setTooltip (tr ("Goes back to the default interface font"));
             scaleBox.setTooltip (tr ("Scales the whole interface: text, buttons, panels and editors"));
@@ -836,7 +836,7 @@ public:
             words (rackColumn, "step sequencer playhead");
             rackStepColour.setTooltip (tr ("Lit steps take their channel's color. Off: every lit step has the theme's Steps color"));
             words (rackStepColour, "step sequencer colour");
-            pluginStyleBox.setTooltip (tr ("How LYNX SHARE's own plugin editors look: each in its own style, or one style for all"));
+            pluginStyleBox.setTooltip (tr ("How SoundMentor's own plugin editors look: each in its own style, or one style for all"));
             words (pluginStyleBox, "skin plugin look theme neon hardware vivid");
             artMotion.setTooltip (tr ("Off: the plugin art of the Themed style stays still"));
             reducedEffects.setTooltip (tr ("Plugin editors draw without glows, blooms or the open animation: lighter on the graphics card"));
@@ -853,12 +853,12 @@ public:
             words (startupProjectBox, "startup open last project template");
             newTrackSlotsBox.setTooltip (flWords (TR_NOOP ("How many effect slots a new mixer track has (10, as in FL Studio)"), TR_NOOP ("How many effect slots a new mixer track has")));
             words (newTrackSlotsBox, "mixer insert FX effect slots");
-            splash.setTooltip (tr ("Shows LYNX SHARE's logo window while the program loads"));
-            startupSound.setTooltip (tr ("Plays a short sound when LYNX SHARE has started (Settings › Theme › Startup sound chooses it)"));
+            splash.setTooltip (tr ("Shows SoundMentor's logo window while the program loads"));
+            startupSound.setTooltip (tr ("Plays a short sound when SoundMentor has started (Settings › Theme › Startup sound chooses it)"));
             scanAtStart.setTooltip (tr ("At every start, plugins newly added to your plugin folders are found in the background"));
             words (scanAtStart, "plugin scan rescan VST VST3 CLAP");
             words (openInRunning, "single instance double click file open window running");
-            menuEntry.setTooltip (tr ("Adds LYNX SHARE to the desktop's applications menu and opens .lynx files with it"));
+            menuEntry.setTooltip (tr ("Adds SoundMentor to the desktop's applications menu and opens .lynx files with it"));
             typingPiano.setTooltip (trKeys ("The computer keyboard plays notes, as in FL Studio ({0} switches it)", { ui::keytext::action ("view.typingPiano") }));
             words (typingPiano, "computer keyboard musical typing QWERTY piano");
             keepEditors.setTooltip (tr ("On: a click on a channel button opens its editor and the editors already open stay"));
@@ -889,7 +889,7 @@ public:
             words (unusedTakes, "takes recordings clean up delete unused audio files disk space");
             saveWindow.setTooltip (tr ("The first save of a new project opens the Save as window (name, location, project folder); off: the file dialog at once"));
             words (saveWindow, "save as window project folder name location new project dialog");
-            sandboxBox.setTooltip (tr ("Where plugins run: in LYNX SHARE's own process (fastest) or in processes apart, safe from their crashes"));
+            sandboxBox.setTooltip (tr ("Where plugins run: in SoundMentor's own process (fastest) or in processes apart, safe from their crashes"));
             words (sandboxBox, "sandbox bridge crash protection isolation plugin process");
             substitutes.setTooltip (tr ("A project keeps the original plugin and uses it again once it is installed."));
             words (substitutes, "missing plugins replacement");
@@ -902,7 +902,7 @@ public:
             words (manageMessages, "dialogs questions don't ask again remember my choice warnings");
             words (crashBox, "crash report bug privacy telemetry");
             words (sessionCounter, "session counter statistics stability crash-free telemetry privacy anonymous");
-            checkNow.setTooltip (tr ("Asks now whether a newer version of LYNX SHARE is out"));
+            checkNow.setTooltip (tr ("Asks now whether a newer version of SoundMentor is out"));
             words (checkUpdates, "update new version online privacy");
             words (channelBox, "update channel stable beta prerelease test version");
             words (remoteControl, "API automation script local control");
@@ -1110,7 +1110,7 @@ private:
             if (i == 1)
                 templateBox.addSeparator();
             if (templateChoices[(std::size_t) i].kind == TemplateChoice::Kind::lynxDefault || templateChoices[(std::size_t) i].kind == TemplateChoice::Kind::builtIn)
-                templateBox.addItem (i == 0 ? tr ("Default (LYNX SHARE)") : templateChoiceName (templateChoices[(std::size_t) i]), i + 1);
+                templateBox.addItem (i == 0 ? tr ("Default (SoundMentor)") : templateChoiceName (templateChoices[(std::size_t) i]), i + 1);
         }
         for (const auto kind : { TemplateChoice::Kind::user, TemplateChoice::Kind::flStudio })
         {
@@ -1217,7 +1217,7 @@ private:
             restartDismissed = false;
         const auto show = pending && ! restartDismissed;
         const auto text = pending ? tr ("The new text settings apply after a restart.")
-                                  : tr ("A new interface font, text size or bold text is applied when LYNX SHARE restarts.");
+                                  : tr ("A new interface font, text size or bold text is applied when SoundMentor restarts.");
         const auto textChanged = text != fontNote.getText();
         fontNote.setText (text, juce::dontSendNotification);
         fontNote.setColour (juce::Label::textColourId, pending ? theme::colour::textPrimary
@@ -1254,9 +1254,9 @@ private:
         // round 190je (design190ia FM-5): FL's condensed face for the FL-landmark labels, off by default; at the next start
         toggle (condensedLabels, flWords (TR_NOOP ("Condensed labels (FL style)"), TR_NOOP ("Condensed labels")), options.condensedLabels, [this] (bool on) { options.condensedLabels = on; });
         condensedLabels.setTooltip (tr ("Menus, the menu bar, the Browser, Playlist track names and Mixer strip names in a condensed face, "
-                                        "a step larger, as FL Studio draws them (Open Sans Condensed). Applied when LYNX SHARE restarts."));
+                                        "a step larger, as FL Studio draws them (Open Sans Condensed). Applied when SoundMentor restarts."));
         styleLabel (fontLabel, tr ("Interface font"));
-        styleNote (fontNote, tr ("A new interface font, text size or bold text is applied when LYNX SHARE restarts."));
+        styleNote (fontNote, tr ("A new interface font, text size or bold text is applied when SoundMentor restarts."));
         // round 190yv (647559): the restart offer under the note (hidden until a text setting differs from the one in use)
         uiFontAtStart();
         for (auto* b : { &restartNow, &restartLater })
@@ -1268,7 +1268,7 @@ private:
         restartNow.setColour (juce::TextButton::textColourOffId, theme::colour::onAccent);
         restartNow.setComponentID ("settings.textRestart");
         restartLater.setComponentID ("settings.textRestart.later");
-        restartNow.setTooltip (tr ("Asks to save the project, then starts LYNX SHARE again with the new text settings"));
+        restartNow.setTooltip (tr ("Asks to save the project, then starts SoundMentor again with the new text settings"));
         restartNow.onClick = [] { restartForSettings(); };
         restartLater.onClick = [this] {
             restartDismissed = true;
@@ -1291,7 +1291,7 @@ private:
         boldBox.addItem (tr ("Labels, buttons and menus"), 2);
         boldBox.addItem (tr ("All text"), 3);
         boldBox.setSelectedId (juce::jlimit (0, 2, options.boldText) + 1, juce::dontSendNotification);
-        boldBox.setTooltip (tr ("Draws the interface's text in the bold face: the labels, buttons and menus, or every text. Applied when LYNX SHARE restarts."));
+        boldBox.setTooltip (tr ("Draws the interface's text in the bold face: the labels, buttons and menus, or every text. Applied when SoundMentor restarts."));
         boldBox.onChange = [this] { change ([&] { options.boldText = boldBox.getSelectedId() - 1; }); };
         const auto fallback = theme::defaultUiFont();
         fontBox.addItem (fallback.isNotEmpty() ? tr ("Default ({0})", { fallback }) : tr ("Default"), 1);
@@ -1310,7 +1310,7 @@ private:
             updateFontPreview();
         };
         fontReset.onClick = [this] { fontBox.setSelectedId (1, juce::sendNotificationSync); };
-        fontPreview.setText ("LYNX SHARE  AaBbCc  0123456789", juce::dontSendNotification);
+        fontPreview.setText ("SoundMentor  AaBbCc  0123456789", juce::dontSendNotification);
         fontPreview.setColour (juce::Label::textColourId, theme::colour::textPrimary);
         updateFontPreview();
     }
@@ -1333,8 +1333,8 @@ private:
         // without a font for it and without LYNX's own (CjkFace.h) the language would show empty boxes
         const auto noFont = theme::needsOwnFont (id) && theme::uiFontForLanguage (id).isEmpty() && theme::bundledCjkFace (false) == nullptr;
         languageNote.setText (noFont ? tr ("This language needs a Chinese / Japanese / Korean font: install the Noto Sans CJK fonts "
-                                           "(fonts-noto-cjk or google-noto-sans-cjk-fonts), then restart LYNX SHARE.")
-                                     : tr ("A new language is applied when LYNX SHARE restarts."),
+                                           "(fonts-noto-cjk or google-noto-sans-cjk-fonts), then restart SoundMentor.")
+                                     : tr ("A new language is applied when SoundMentor restarts."),
                               juce::dontSendNotification);
         languageNote.setColour (juce::Label::textColourId, noFont ? theme::colour::warning : theme::colour::textDisabled); // (round 190sc: a missing item, not the accent)
         translationLink.setButtonText (tr ("New translation — suggestions welcome"));
@@ -1415,7 +1415,7 @@ private:
             parts.add (tr (juce::String::fromUTF8 (name.data(), (int) name.size())) + ": " + juce::String::fromUTF8 (size.data(), (int) size.size()));
         }
         styleNote (cacheSizes, parts.joinIntoString (" · ") + "\n"
-                                   + tr ("Clear deletes copies LYNX SHARE makes again when needed. Video sound tracks and ADR takes stay: projects play them."));
+                                   + tr ("Clear deletes copies SoundMentor makes again when needed. Video sound tracks and ADR takes stay: projects play them."));
         resized();
     }
 
@@ -1449,13 +1449,13 @@ private:
                 cacheview::setBudget (PluginHost::settingsFolder(), cacheBudgetBox.getSelectedId());
         };
         cacheBudgetBox.setTooltip (tr ("The decoded and stretched copies of samples; past this size the oldest go at the next start"));
-        clearCache.setTooltip (tr ("Deletes the copies LYNX SHARE makes again when needed (sample copies, waveforms, plugin pictures, decoded audio)"));
+        clearCache.setTooltip (tr ("Deletes the copies SoundMentor makes again when needed (sample copies, waveforms, plugin pictures, decoded audio)"));
         clearCache.onClick = [this] {
             if (cacheBusy || ! persistent)
                 return;
             juce::AlertWindow::showOkCancelBox (
                 juce::MessageBoxIconType::QuestionIcon, tr ("Clear cache"),
-                tr ("Delete the copies LYNX SHARE makes again when needed? Projects may open a little slower the next time. Video sound "
+                tr ("Delete the copies SoundMentor makes again when needed? Projects may open a little slower the next time. Video sound "
                     "tracks and ADR takes stay."),
                 tr ("Clear"), tr ("Cancel"), nullptr,
                 juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<GeneralPage> (this)] (int result) {
@@ -1766,7 +1766,7 @@ private:
             };
         };
         flag (autoClose, tr ("Auto close"),
-              tr ("Free the audio device for other applications while LYNX SHARE is in the background and nothing plays or records"), o.autoCloseDevice);
+              tr ("Free the audio device for other applications while SoundMentor is in the background and nothing plays or records"), o.autoCloseDevice);
         // FL's "Safe overloads" (round 190ok, FL's hint; core/OverloadGuard.h): on by default, as in FL
         flag (safeOverloads, tr ("Safe overloads"), tr ("No risk of GUI freezing when overloads occur"), o.safeOverloads);
         flag (threadGenerators, tr ("Multithreaded generator processing"), tr ("May increase CPU performance"), o.multithreadGenerators);
@@ -1992,7 +1992,7 @@ private:
         else if (denied)
             realtime.setText (tr ("Audio thread: normal priority, so the sound breaks up more easily under load. To allow real-time priority, "
                                   "install rtkit (most desktops have it) or add yourself to the \"audio\" group with an rtprio limit "
-                                  "(/etc/security/limits.d), then log in again. LYNX SHARE never needs root."),
+                                  "(/etc/security/limits.d), then log in again. SoundMentor never needs root."),
                               juce::dontSendNotification);
         else
             realtime.setText (tr ("Audio thread: real-time priority ({0})", { lynx::rt::describe() }), juce::dontSendNotification);
@@ -2116,7 +2116,7 @@ private:
         };
         // (round 190zn: the noise when the clicks come back too quietly)
         styleNote (pingNote, tr ("Connect the ping output to the ping input with a cable (or a loopback in your interface's mixer) and turn your speakers "
-                                 "down: LYNX SHARE plays 8 clicks and times their way back, then a quiet noise if they come back too quietly. The result is "
+                                 "down: SoundMentor plays 8 clicks and times their way back, then a quiet noise if they come back too quietly. The result is "
                                  "kept for this driver, device, sample rate and buffer size."));
         styleToggle (measureOnOpen, tr ("Measure again whenever the device opens"));
         measureOnOpen.setTooltip (tr ("For a loopback that stays connected: the round trip can change a little each time a driver starts. "
@@ -2232,7 +2232,7 @@ private:
                                  { juce::String (prefs::bufferLatencyMs (period, rate), 1) })
                            : tr ("Shared like the normal mode, but asks Windows for a shorter mixing period. Only some drivers support it.");
             case prefs::DriverKind::wasapiExclusive:
-                return tr ("LYNX SHARE uses the device alone: the lowest latency without ASIO, but other programs go silent while LYNX SHARE plays.");
+                return tr ("SoundMentor uses the device alone: the lowest latency without ASIO, but other programs go silent while SoundMentor plays.");
             case prefs::DriverKind::directSound:
                 return tr ("Old Windows audio path with high latency. Use it only when the others fail.");
             case prefs::DriverKind::asio:
@@ -2244,19 +2244,19 @@ private:
                 return tr ("Low-latency drivers. LYNX ASIO, FL Studio ASIO and ASIO4ALL work with any device; a manufacturer's ASIO driver works with its own device.");
             case prefs::DriverKind::lynxAsio:
                 if (platform::runningPackaged()) // the Store build: the package folder moves with every update
-                    return tr ("LYNX SHARE's own ASIO driver, with any device: playback and recording (microphone) at low latency. \"Driver settings...\" chooses shared or exclusive mode, the output and input devices and shows the latency. "
-                               "To use it in other programs, install LYNX SHARE from lynx-share.com (the installer registers it).");
-                return tr ("LYNX SHARE's own ASIO driver, with any device: playback and recording (microphone) at low latency. \"Driver settings...\" chooses shared or exclusive mode, the output and input devices and shows the latency. "
-                           "For other programs, run \"Register LYNX ASIO\" in LYNX SHARE's folder once.");
+                    return tr ("SoundMentor's own ASIO driver, with any device: playback and recording (microphone) at low latency. \"Driver settings...\" chooses shared or exclusive mode, the output and input devices and shows the latency. "
+                               "To use it in other programs, install SoundMentor from lynx-share.com (the installer registers it).");
+                return tr ("SoundMentor's own ASIO driver, with any device: playback and recording (microphone) at low latency. \"Driver settings...\" chooses shared or exclusive mode, the output and input devices and shows the latency. "
+                           "For other programs, run \"Register LYNX ASIO\" in SoundMentor's folder once.");
             case prefs::DriverKind::coreAudio:
                 return tr ("macOS's own audio system: low latency with any device, shared with other programs.");
             case prefs::DriverKind::alsa:
-                return tr ("Talks to the sound card directly. Choose \"default\" or \"pipewire\" to share the device with other programs; a \"hw:\" device gives the lowest latency but takes the card for LYNX SHARE alone.");
+                return tr ("Talks to the sound card directly. Choose \"default\" or \"pipewire\" to share the device with other programs; a \"hw:\" device gives the lowest latency but takes the card for SoundMentor alone.");
             case prefs::DriverKind::jack:
                 return tr ("Low latency, shared with other programs and routable. On current distributions PipeWire answers as JACK (package pipewire-jack); otherwise start a JACK server first.");
             case prefs::DriverKind::pipewire:
-                return tr ("LYNX SHARE talks to PipeWire directly: low latency, shared with other programs. \"System default\" follows the output chosen in "
-                           "the system's sound settings (also when a device is plugged in or removed); LYNX SHARE appears as \"LYNX\" in pw-link, qpwgraph or Helvum.");
+                return tr ("SoundMentor talks to PipeWire directly: low latency, shared with other programs. \"System default\" follows the output chosen in "
+                           "the system's sound settings (also when a device is plugged in or removed); SoundMentor appears as \"LYNX\" in pw-link, qpwgraph or Helvum.");
             case prefs::DriverKind::other:
                 break;
         }
@@ -2663,10 +2663,10 @@ public:
             add (*c);
         styleNote (outputsNote, tr ("Give a device a port number and the MIDI Out channels on that port play it: their notes, controllers, "
                                     "program and bank changes and pitch bend. Send master sync drives drum machines, synths and other "
-                                    "software from LYNX SHARE's transport: MIDI clock with Song Position Pointer, or MIDI Time Code."));
+                                    "software from SoundMentor's transport: MIDI clock with Song Position Pointer, or MIDI Time Code."));
         styleLabel (noOutputs, tr ("No MIDI output devices found."));
         styleLabel (clockLabel, tr ("External clock sync"));
-        clockBox.setTooltip (tr ("LYNX SHARE follows the MIDI clock of this input: its tempo, Start / Continue / Stop and Song Position Pointer"));
+        clockBox.setTooltip (tr ("SoundMentor follows the MIDI clock of this input: its tempo, Start / Continue / Stop and Song Position Pointer"));
         clockBox.onChange = [this] {
             if (loading)
                 return;
@@ -2691,7 +2691,7 @@ public:
         clockOffset.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 56, 24);
         clockOffset.setRange (-1000.0, 1000.0, 1.0);
         clockOffset.setDoubleClickReturnValue (true, 0.0);
-        clockOffset.setTooltip (tr ("Positive plays LYNX SHARE later than the clock, negative earlier"));
+        clockOffset.setTooltip (tr ("Positive plays SoundMentor later than the clock, negative earlier"));
         clockOffset.onValueChange = [this] {
             if (loading)
                 return;
@@ -3826,7 +3826,7 @@ public:
                 if (item.id == id)
                     soundTitles.add (withoutLynxMark (tr (std::string (item.title).c_str())));
         styleNote (intro, tr ("LYNX's own improvements, grouped by area. Most that change what a key, a click or a drag does are off, so "
-                              "LYNX SHARE works like FL Studio until you switch one on; the few on by default say so on their line. Some "
+                              "SoundMentor works like FL Studio until you switch one on; the few on by default say so on their line. Some "
                               "that only change what you see are on. Each switch is the same setting as in the place its line names, and "
                               "the picture beside a visual one shows what it adds.")
                               + " " + tr ("{0} that are on by default change the sound or its timing:", { juce::String (soundTitles.size()) }) + " "
@@ -3836,7 +3836,7 @@ public:
         // round 190qk (owner's policy 11-23): every extra off at once, or each back at its default (core/ExtrasDefaults.h)
         // (round 190qx: the two buttons stay at the page's top while the switches scroll)
         flExact.setComponentID ("extras.flExact");
-        flExact.setTooltip (tr ("Every LYNX extra off: LYNX SHARE as FL Studio (Esc closing the focused window and the start page stay, as FL Studio has them)"));
+        flExact.setTooltip (tr ("Every LYNX extra off: SoundMentor as FL Studio (Esc closing the focused window and the start page stay, as FL Studio has them)"));
         flExact.onClick = [this] { setAll (true); };
         recommended.setComponentID ("extras.recommended");
         recommended.setTooltip (tr ("Every LYNX extra at its default"));

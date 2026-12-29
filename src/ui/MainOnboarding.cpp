@@ -301,7 +301,7 @@ void MainComponent::showStartPage()
         // round 190yl (C-startPage 3f016d): a template's own line, as the New project window has it
         const auto own = e.kind == Kind::lynxDefault || e.kind == Kind::builtIn ? templateChoiceDescription (e.choice) : juce::String();
         host.templateDetails.push_back (own.isNotEmpty() ? own
-                                        : e.kind == Kind::demo ? tr ("Demo song") : e.kind == Kind::lynxDefault ? tr ("LYNX SHARE's default project")
+                                        : e.kind == Kind::demo ? tr ("Demo song") : e.kind == Kind::lynxDefault ? tr ("SoundMentor's default project")
                                         : e.kind == Kind::builtIn ? tr ("Template") : tr ("Your template"));
     }
     // issue #418 (round 190vm): the user's order of these entries, one name a line in the settings folder

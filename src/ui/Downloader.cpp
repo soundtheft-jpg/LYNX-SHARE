@@ -439,7 +439,7 @@ juce::String httpGet (const juce::String& url, const juce::File& dest, std::int6
                       const std::function<void (double)>& progress, std::int64_t expected)
 {
     if (offline::enabled())
-        return tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
+        return tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
     dest.getParentDirectory().createDirectory();
     dest.deleteFile();
    #if JUCE_LINUX || JUCE_BSD
@@ -675,7 +675,7 @@ juce::String installBlocking (const std::function<bool()>& cancelled, const std:
 {
     const std::lock_guard<std::mutex> lock (installLock());
     if (offline::enabled())
-        return tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
+        return tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
     const auto asset = assetFor (osName(), cpuName());
     if (asset.empty())
         return trd ("The downloader has no release file for this computer.");
@@ -811,7 +811,7 @@ juce::String installJsRuntimeBlocking (const std::function<bool()>& cancelled, c
 {
     const std::lock_guard<std::mutex> lock (installLock());
     if (offline::enabled())
-        return tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
+        return tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
     const auto asset = jsRuntimeAssetFor (osName(), cpuName());
     if (asset.empty())
         return trd ("The JavaScript runtime has no release file for this computer.");
@@ -1007,10 +1007,10 @@ private:
 
 juce::String consentText (bool found, const juce::String& foundPath)
 {
-    auto text = found ? trd ("LYNX SHARE found the downloader on this computer: {0}", { foundPath })
-                      : trd ("To get the audio of this link, LYNX SHARE needs the downloader.");
+    auto text = found ? trd ("SoundMentor found the downloader on this computer: {0}", { foundPath })
+                      : trd ("To get the audio of this link, SoundMentor needs the downloader.");
     text << "\n\n"
-         << trd ("The downloader is yt-dlp: free, open-source software by a third party (license: Unlicense). It downloads from many sites. It is not part of LYNX SHARE.");
+         << trd ("The downloader is yt-dlp: free, open-source software by a third party (license: Unlicense). It downloads from many sites. It is not part of SoundMentor.");
     if (! found)
         text << "\n\n"
              << trd ("Install gets it from its official GitHub release, checks it against the release's SHA-256 sums, keeps it in LYNX's tools folder and keeps it up to date.");
@@ -1033,7 +1033,7 @@ std::unique_ptr<juce::AlertWindow> makeJsConsentWindow()
 {
     auto text = trd ("This site needs a JavaScript runtime for the downloader.");
     text << "\n\n"
-         << trd ("The JavaScript runtime is Deno: free, open-source software by a third party (license: MIT). The downloader runs the site's scripts with it. It is not part of LYNX SHARE.")
+         << trd ("The JavaScript runtime is Deno: free, open-source software by a third party (license: MIT). The downloader runs the site's scripts with it. It is not part of SoundMentor.")
          << "\n\n"
          << trd ("Install gets it from its official GitHub release, checks its SHA-256 checksum, keeps it in LYNX's tools folder and keeps it up to date.");
     auto w = std::make_unique<juce::AlertWindow> (trd ("Install a JavaScript runtime?"), text, juce::MessageBoxIconType::QuestionIcon);
@@ -1050,7 +1050,7 @@ void installJsRuntimeWithProgress (std::function<void (bool ok)> done)
     if (offline::enabled())
     {
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, trd ("Install the JavaScript runtime"),
-                                                tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
+                                                tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
         if (done)
             done (false);
         return;
@@ -1089,7 +1089,7 @@ void installWithProgress (std::function<void (bool ok)> done)
     if (offline::enabled())
     {
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, trd ("Install the downloader"),
-                                                tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
+                                                tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
         if (done)
             done (false);
         return;
@@ -1234,7 +1234,7 @@ Result download (const Tool& tool, const juce::String& url, const juce::File& fo
     if (! validLink (url.toStdString(), &why))
         return fail (ErrorKind::other, tr ("That is not a web link (it should start with https://)."));
     if (offline::enabled())
-        return fail (ErrorKind::network, tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
+        return fail (ErrorKind::network, tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."));
     if (! tool.ready())
         return fail (ErrorKind::other, trd ("The downloader is not installed."));
     if (! folder.createDirectory())
@@ -1389,7 +1389,7 @@ public:
     {
         setComponentID ("settings.downloader");
         add (title);
-        settingsui::styleNote (intro, trd ("The downloader gets the audio of a page link for Get from a link (Tools › Analyze sample). It is yt-dlp: free, open-source software by a third party (license: Unlicense), not part of LYNX SHARE.")
+        settingsui::styleNote (intro, trd ("The downloader gets the audio of a page link for Get from a link (Tools › Analyze sample). It is yt-dlp: free, open-source software by a third party (license: Unlicense), not part of SoundMentor.")
                                           + " " + trd ("You are responsible for respecting each site's terms and the copyright of what you download."));
         add (intro);
         for (auto* l : { &statusCaption, &pathCaption, &updatesCaption })
@@ -1446,7 +1446,7 @@ public:
         // round 190xc: the JavaScript runtime the downloader needs for some sites (Deno)
         add (jsTitle);
         jsTitle.setComponentID ("downloader.jsTitle");
-        settingsui::styleNote (jsIntro, trd ("Some sites need a JavaScript runtime for the downloader. It is Deno: free, open-source software by a third party (license: MIT), not part of LYNX SHARE. LYNX offers it when a site needs it."));
+        settingsui::styleNote (jsIntro, trd ("Some sites need a JavaScript runtime for the downloader. It is Deno: free, open-source software by a third party (license: MIT), not part of SoundMentor. LYNX offers it when a site needs it."));
         add (jsIntro);
         for (auto* l : { &jsStatusCaption, &jsPathCaption })
             add (settingsui::styleLabel (*l, {}, false));

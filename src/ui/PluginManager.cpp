@@ -150,7 +150,7 @@ public:
         // an empty list is not "no plugins": LYNX's own instruments and effects are never listed here (GitHub issue #2)
         emptyHint.setText (tr ("No third-party plugins found yet ({0}). Press Find new plugins, or add folders with Plugin folders...", { platform::pluginFormatNames() })
                                + "\n\n"
-                               + tr ("LYNX SHARE's own instruments and effects are not listed here: they are always available from the Channel Rack's + button, "
+                               + tr ("SoundMentor's own instruments and effects are not listed here: they are always available from the Channel Rack's + button, "
                                      "a mixer insert slot or the Quick-add palette (F8)."),
                            juce::dontSendNotification);
         emptyHint.setFont (theme::font (theme::type::body));
@@ -562,10 +562,10 @@ public:
         if (column == separateColumn)
             return allSeparate ? tr ("Every plugin runs in a separate process (Options > General settings).")
                    : r->knownToCrash && ! r->separate && r->bits != "32"
-                       ? tr ("LYNX SHARE always runs this plugin in a separate process because of known problems. To switch that off for all plugins: Settings › LYNX extras › \"{0}\".",
+                       ? tr ("SoundMentor always runs this plugin in a separate process because of known problems. To switch that off for all plugins: Settings › LYNX extras › \"{0}\".",
                              { tr ("Crash-prone plugins run in a separate process (LYNX)") })
                    : r->crashedBefore && r->bits != "32"
-                       ? tr ("This plugin crashed or stopped responding here before, so it runs in a separate process. Click to forget that: from its next load it runs inside LYNX SHARE again.")
+                       ? tr ("This plugin crashed or stopped responding here before, so it runs in a separate process. Click to forget that: from its next load it runs inside SoundMentor again.")
                                           : tr ("Always run this plugin in a separate process (click to switch).") + " " + PluginWindows::alwaysSeparateHint();
         if (column == hiddenColumn)
             return tr ("Hidden: left out of the plugin lists (picker, menus, Quick-add palette). Projects still load it; click to switch.");
@@ -664,7 +664,7 @@ public:
             // (issue #429, round 190vm: one name, the tick shows the state)
             menu.addItem (tr ("Hide from the plugin lists"), true, r->hidden, [this, row] { toggleHidden (row); });
             if (r->crashedBefore && r->bits != "32" && ! allSeparate) // (round 192a: the tick of the Separate process column, in words)
-                menu.addItem (tr ("Forget that {0} crashed (from its next load it runs inside LYNX SHARE)", { u8 (r->name) }), [this, row] { toggleSeparate (row); });
+                menu.addItem (tr ("Forget that {0} crashed (from its next load it runs inside SoundMentor)", { u8 (r->name) }), [this, row] { toggleSeparate (row); });
         }
         if (r->status == prefs::PluginStatus::notVerified) // (round 190zb_c)
             menu.addItem (tr ("Verify (scan this file now)"), persistent && ! host.backgroundScan().running, false, [this, file] {
@@ -722,7 +722,7 @@ private:
                                             // round 190yq (ledger C-pluginManager 40b5b3, flchg-0159): FL 2025's warning first, word for
                                             // word ("Rescanning all plugins can take a very long time.", PluginManager.exe), then what
                                             // LYNX does
-                                            tr ("Rescanning all plugins can take a very long time. LYNX SHARE forgets every plugin it found (and the ones "
+                                            tr ("Rescanning all plugins can take a very long time. SoundMentor forgets every plugin it found (and the ones "
                                                 "that failed) and examines all plugin folders again; it stays usable meanwhile. Are you sure?"),
                                             tr ("Rescan"), tr ("Cancel"), this,
                                             juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<PluginManagerPanel> (this)] (int result) {

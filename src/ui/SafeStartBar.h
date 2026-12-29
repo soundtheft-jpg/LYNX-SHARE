@@ -25,7 +25,7 @@ public:
     SafeStartBar()
     {
         setComponentID ("safeStart.bar");
-        message.setText (tr ("Safe start: LYNX SHARE started without third-party plugins, the start-up project and the saved layout."),
+        message.setText (tr ("Safe start: SoundMentor started without third-party plugins, the start-up project and the saved layout."),
                          juce::dontSendNotification);
         message.setFont (theme::font (theme::type::body));
         message.setColour (juce::Label::textColourId, theme::colour::textPrimary);

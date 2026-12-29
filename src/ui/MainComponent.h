@@ -543,7 +543,7 @@ public:
     // `maxWidth` (round 190zp-a, audit K-scaling d811da): the room the sheet has; 0 = its full 1500 px (four columns)
     static std::unique_ptr<juce::Component> makeHelpContent (const keys::KeyMap* keyMap = nullptr, // nullptr: the defaults
                                                              std::function<void()> onManageShortcuts = {}, int maxWidth = 0);
-    static std::unique_ptr<juce::AlertWindow> makeAboutWindow(); // result 1 = OK, 2 = "Support LYNX SHARE"
+    static std::unique_ptr<juce::AlertWindow> makeAboutWindow(); // result 1 = OK, 2 = "Support SoundMentor"
     // round 190fq: the start-up support note (ui/SupportLynx.h), once per normal start; `quietRun` = test mode / CI
     void startSupportNote (bool quietRun);
     support::StartupNote& supportNoteForSnapshot();
@@ -1805,11 +1805,11 @@ private:
     BrowserComponent browser;
     StartupStep stepBrowser { "  window: browser" };
     Workspace workspace; // after the panels' contents: it is destroyed first
-    updater::UpdateBar updateBar; // "LYNX SHARE x.y.z is available" under the toolbar (round 166b)
+    updater::UpdateBar updateBar; // "SoundMentor x.y.z is available" under the toolbar (round 166b)
     // round 190zb_b (audit J-safeStart be1c9f): "Safe start: ..." with Restart normally, for the whole safe session
     std::unique_ptr<SafeStartBar> safeStartBar;
     juce::Label remoteControlBar;
-    // issue #232 stage 2 (round 190nz): "<device> plays in another LYNX SHARE window" under the toolbar, with "Make this
+    // issue #232 stage 2 (round 190nz): "<device> plays in another SoundMentor window" under the toolbar, with "Make this
     // window the one that plays" (ui/WindowAudio.h); the Window menu while other LYNX SHARE windows are open
     windowaudio::Bar windowAudioBar;
     std::unique_ptr<windowaudio::Link> windowAudio;

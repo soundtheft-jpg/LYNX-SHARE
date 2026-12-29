@@ -433,10 +433,10 @@ public:
     static juce::String purposeOf (const Tile& tile)
     {
         // (round 190zc-W, C-pluginPicker 0ad34a: LYNX's own Pitch shift / Frequency shifter / Pitch correction are listed as
-        // "{0} (LYNX SHARE)" next to FL's look-alikes: matched without the mark, the exact spelling first ("Frequency
+        // "{0} (SoundMentor)" next to FL's look-alikes: matched without the mark, the exact spelling first ("Frequency
         // shifter" is LYNX's, "Frequency Shifter" FL's), so each near-duplicate's hint says what that one does)
         auto wanted = tile.name.trim();
-        if (const auto mark = tr ("{0} (LYNX SHARE)", { juce::String() }).trim(); mark.isNotEmpty() && wanted.endsWith (mark))
+        if (const auto mark = tr ("{0} (SoundMentor)", { juce::String() }).trim(); mark.isNotEmpty() && wanted.endsWith (mark))
             wanted = wanted.dropLastCharacters (mark.length()).trim();
         const toolsguide::catalog::Plugin* found = nullptr;
         for (int pass = 0; pass < 2 && found == nullptr; ++pass)
@@ -486,7 +486,7 @@ private:
         const auto fxEntries = quickpick::effectEntries (engine);
 
         // FL's Plugin database folders as the categories (round 170b: the user's folder, else FL's category for FL's
-        // plugins, else "LYNX SHARE"). FL lists only the Plugin database's Generators and Effects: a third-party plugin
+        // plugins, else "SoundMentor"). FL lists only the Plugin database's Generators and Effects: a third-party plugin
         // in no folder of it isn't in the picker (the "..." at the ends open Installed in the Browser)
         std::vector<plugincatalog::BuiltinPlugin> genBuiltins, fxBuiltins;
         for (const auto& g : genEntries)

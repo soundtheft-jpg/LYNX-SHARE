@@ -180,16 +180,16 @@ public:
         if (onBuiltIn) // FL's VFX note effects, built in (round 164b)
             for (const auto kind : vfx::allKinds)
             {
-                entries.push_back ({ builtInPrefix + std::to_string ((int) kind), vfx::flName (kind), "LYNX SHARE", "Built-in", "Note effect", true });
+                entries.push_back ({ builtInPrefix + std::to_string ((int) kind), vfx::flName (kind), "SoundMentor", "Built-in", "Note effect", true });
                 members.push_back ({ entries.back() });
             }
         // round 191u (round 2, item b1; extra menus.lynxCategory): LYNX's own instruments (Helix, Tetra...), listed under
-        // the "LYNX SHARE" chip; a pick makes them as the Channel rack's menu does
+        // the "SoundMentor" chip; a pick makes them as the Channel rack's menu does
         if (onBuiltIn && discover::lynxCategoryShown())
             for (const auto& e : quickpick::generatorEntries (engine))
                 if (e.available && e.key.rfind ("lynx:gen:", 0) == 0 && featuremap::isOwnPlugin (quickpick::builtinName (e.key)) && ! host.isHidden (e.key))
                 {
-                    entries.push_back ({ e.key, e.label.toStdString(), "LYNX SHARE", "Built-in", "Synth", true });
+                    entries.push_back ({ e.key, e.label.toStdString(), "SoundMentor", "Built-in", "Synth", true });
                     members.push_back ({ entries.back() });
                 }
         // the Category column's text, once (round 190qi: it was worked out from the name on every paint of every row)
@@ -486,7 +486,7 @@ private:
                 case Group::Kind::recent: name = tr ("Recent"); break;
                 case Group::Kind::category: name = tr (juce::String (r.value)); break;
                 case Group::Kind::vendor: name = lynx::utf8text::toJuce (r.value); break;
-                case Group::Kind::lynx: name = "LYNX SHARE"; break; // (round 191u; the product's name)
+                case Group::Kind::lynx: name = "SoundMentor"; break; // (round 191u; the product's name)
                 case Group::Kind::heading: break;
             }
             const auto indent = r.kind == Group::Kind::vendor || r.kind == Group::Kind::category ? 16 : 8;
@@ -521,8 +521,8 @@ private:
         if (pluginpicks::recentShown()) // (rollup 0.1.32 step 3: the extra's switch)
             groupRows.push_back ({ Group::Kind::recent, {}, (int) recentRows ({}).size() }); // round 190qi
         if (discover::lynxCategoryShown()) // round 191u (b1): LYNX's own (the built-in rows above), when this kind has any
-            if (const auto n = (int) std::count_if (entries.begin(), entries.end(), [this] (const plugincatalog::Entry& e) { return e.instrument == instruments && e.vendor == "LYNX SHARE"; }); n > 0)
-                groupRows.push_back ({ Group::Kind::lynx, "LYNX SHARE", n });
+            if (const auto n = (int) std::count_if (entries.begin(), entries.end(), [this] (const plugincatalog::Entry& e) { return e.instrument == instruments && e.vendor == "SoundMentor"; }); n > 0)
+                groupRows.push_back ({ Group::Kind::lynx, "SoundMentor", n });
         groupRows.push_back ({ Group::Kind::heading, TR_NOOP ("Categories"), 0 });
         for (const auto& c : plugincatalog::categories (instruments))
             groupRows.push_back ({ Group::Kind::category, c, plugincatalog::countIn (entries, instruments, c) });
@@ -718,7 +718,7 @@ private:
     }
 
 public:
-    // round 191u (checks): the "LYNX SHARE" group shown, the names it lists (empty: no such group)
+    // round 191u (checks): the "SoundMentor" group shown, the names it lists (empty: no such group)
     juce::StringArray showLynxGroupForCheck()
     {
         juce::StringArray rows;

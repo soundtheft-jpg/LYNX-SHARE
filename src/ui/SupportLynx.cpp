@@ -33,12 +33,12 @@ public:
     explicit SupportText (bool thanks = false)
     {
         if (thanks)
-            thanksLine = tr ("Thank you for supporting LYNX SHARE!");
-        paragraphs = { tr ("LYNX SHARE is free and open source, made by an independent developer."),
+            thanksLine = tr ("Thank you for supporting SoundMentor!");
+        paragraphs = { tr ("SoundMentor is free and open source, made by an independent developer."),
                        tr ("Donations keep the project going. They pay for the server (VPS) behind sharing, the relay and the tests; the AI tools "
                            "and tokens used in development; the website; later, an Apple developer account for signed Mac builds; and the reference "
                            "plugins used to check the sound quality."),
-                       tr ("Donating is optional and never unlocks anything. Everything in LYNX SHARE stays free for everyone."),
+                       tr ("Donating is optional and never unlocks anything. Everything in SoundMentor stays free for everyone."),
                        tr ("Once or every month: \"Donate monthly\" opens the same Ko-fi page; tick \"Make this monthly\" there before you donate."),
                        tr ("\"Liberapay\" and \"GitHub Sponsors\" open LYNX SHARE's pages there instead: Liberapay for a donation every week, month or year, GitHub Sponsors once or every month.") };
         if (thanksLine.isNotEmpty())
@@ -95,7 +95,7 @@ class SupportWindow final : public ui::dialog::Dialog
 public:
     // round 190zz-C (audit I-support:1.0:7887d2): "Donate once" (the accent default) and "Donate monthly" both open the
     // Ko-fi page (links only: LYNX handles no payment); "Close"
-    explicit SupportWindow (bool thanks) : ui::dialog::Dialog (tr ("Support LYNX SHARE"), SupportText::textWidth + 2 * ui::dialog::padding), text (thanks)
+    explicit SupportWindow (bool thanks) : ui::dialog::Dialog (tr ("Support SoundMentor"), SupportText::textWidth + 2 * ui::dialog::padding), text (thanks)
     {
         setComponentID ("support.window");
         addContent (text);
@@ -237,7 +237,7 @@ void NoteCard::paint (juce::Graphics& g)
     auto area = getLocalBounds().reduced (22, 12).withTrimmedLeft (2);
     g.setColour (theme::colour::textPrimary);
     g.setFont (theme::font (theme::type::body));
-    g.drawFittedText (tr ("LYNX SHARE is free and open source. If it helps your music, you can support it on Ko-fi."),
+    g.drawFittedText (tr ("SoundMentor is free and open source. If it helps your music, you can support it on Ko-fi."),
                       area.removeFromTop (50), juce::Justification::centredLeft, 3, 1.0f);
 }
 

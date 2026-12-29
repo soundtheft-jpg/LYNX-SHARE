@@ -1371,7 +1371,7 @@ std::vector<std::array<juce::String, 3>> PerformanceMeter::breakdownRows (const 
 {
     std::vector<std::array<juce::String, 3>> rows;
     const auto total = p.self + p.children;
-    rows.push_back ({ tr ("Total"), megabytes (total), tr ("LYNX SHARE and the processes it started, as the RAM readout counts them") });
+    rows.push_back ({ tr ("Total"), megabytes (total), tr ("SoundMentor and the processes it started, as the RAM readout counts them") });
     rows.push_back ({ tr ("Samples in RAM"), megabytes (p.samplesRam + p.stretchedRam),
                       tr ("{0} samples decoded into memory, with their time-stretched copies", { juce::String (p.samples) }) });
     const auto mappedIn = p.mappedResident >= 0 ? p.mappedResident : p.mapped;
@@ -1381,7 +1381,7 @@ std::vector<std::array<juce::String, 3>> PerformanceMeter::breakdownRows (const 
     rows.push_back ({ tr ("Undo history"), megabytes (p.undo), tr ("{0} steps kept (at most 100 steps or 1 GB)", { juce::String (p.undoSteps) }) });
     const auto rest = p.self - p.samplesRam - p.stretchedRam - std::max<std::int64_t> (0, p.mappedResident) - p.undo;
     rows.push_back ({ tr ("Plugins, windows and the rest"), megabytes (rest),
-                      tr ("Plugins loaded inside LYNX SHARE, their editors, the engine, fonts and pictures") });
+                      tr ("Plugins loaded inside SoundMentor, their editors, the engine, fonts and pictures") });
     rows.push_back ({ tr ("Plugin processes"), megabytes (p.children),
                       tr ("{0} processes: plugins in a sandbox or a bridge", { juce::String (p.childCount) }) });
     rows.push_back ({ tr ("Sample copies on disk"), p.diskCache >= 0 ? megabytes (p.diskCache) : tr ("Measuring..."),
@@ -2055,7 +2055,7 @@ ui::Hint PerformanceMeter::hintAt (juce::Point<int> p)
     }
     else if (p.x < getWidth() * 58 / 100)
     {
-        h.text = tr ("RAM: memory used by LYNX SHARE (samples, plugins, undo history)");
+        h.text = tr ("RAM: memory used by SoundMentor (samples, plugins, undo history)");
         if (look != toolbarlayout::Look::live) // (round 190zo-C)
             h.text << "  " << tr ("[LMB] what the memory is made of");
         h.value = juce::String ((double) memory / (1024.0 * 1024.0), 0) + " MB";
@@ -3406,7 +3406,7 @@ EditOverlay::EditOverlay (Host h, int height) : host (std::move (h)), toolbarHei
         else if (id > 0)
             apply (toolbarlayout::applyPreset (host.layout(), (toolbarlayout::Preset) (id - 1)));
     };
-    ui::setHint (presetBox, tr ("Toolbar presets: which panels show (LYNX SHARE's own layouts)"), false);
+    ui::setHint (presetBox, tr ("Toolbar presets: which panels show (SoundMentor's own layouts)"), false);
     resetButton.setButtonText (tr ("Reset"));
     resetButton.onClick = [this] {
         auto l = toolbarlayout::Layout::makeDefault();

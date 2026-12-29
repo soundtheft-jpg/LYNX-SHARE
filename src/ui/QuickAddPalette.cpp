@@ -274,7 +274,7 @@ public:
         // LYNX equivalents of well-known third-party effects (the substitutes table): findable by the product's name
         for (const auto& entry : pluginSubstitutes())
             if (! entry.instrument)
-                effects.all.push_back ({ tr ("{0} (LYNX SHARE equivalent of {1})", { lynx::utf8text::toJuce (effectInfo (entry.effect).name), lynx::utf8text::toJuce (entry.product) }),
+                effects.all.push_back ({ tr ("{0} (SoundMentor equivalent of {1})", { lynx::utf8text::toJuce (effectInfo (entry.effect).name), lynx::utf8text::toJuce (entry.product) }),
                                          tr ("built-in") + " " + lynx::utf8text::toJuce (entry.vendor),
                                          [this, entry] { targets.addEffect (makeSubstituteSlot (entry)); } });
 

@@ -1569,7 +1569,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         if (auto* e = vst3MenuEngine())
             if (const auto t = e->targetOfPlugin (plugin, param))
             {
-                menu.addSectionHeader ("LYNX SHARE - " + describeAutomationTarget (*e, *t));
+                menu.addSectionHeader ("SoundMentor - " + describeAutomationTarget (*e, *t));
                 addAutomationItem (menu, *e, *t, true);
             }
     };
@@ -1793,8 +1793,8 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         n.kind = ui::Notice::Kind::problem;
         n.id = "audio.deviceLost";
         n.text = tr ("The audio device {0} stopped", { device });
-        n.detail = recordingStopped ? tr ("Recording stopped and the take is kept. LYNX SHARE opens {0} again when it is back.", { device })
-                                    : tr ("LYNX SHARE opens {0} again when it is back.", { device });
+        n.detail = recordingStopped ? tr ("Recording stopped and the take is kept. SoundMentor opens {0} again when it is back.", { device })
+                                    : tr ("SoundMentor opens {0} again when it is back.", { device });
         n.holdMs = recordingStopped ? 10 * 60 * 1000 : 0;
         ui::notify (std::move (n));
     };
@@ -1804,7 +1804,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         ui::Notice n;
         n.kind = ui::Notice::Kind::problem;
         n.id = "audio.noCallbacks";
-        n.text = tr ("PipeWire did not connect LYNX SHARE to {0}", { device });
+        n.text = tr ("PipeWire did not connect SoundMentor to {0}", { device });
         n.detail = tr ("Nothing plays or records. Is the session manager (WirePlumber) running? Start it, or choose ALSA in Settings › Audio.");
         n.holdMs = 60 * 1000;
         ui::notify (std::move (n));
@@ -1819,7 +1819,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         const auto device = hung.fromFirstOccurrenceOf (": ", false, false);
         const auto instead = now != nullptr ? now->getName() : tr ("no audio device");
         auto* w = new juce::AlertWindow (tr ("The audio driver did not answer"),
-                                         tr ("LYNX SHARE waited {0} s for {1} to open and uses {2} for now. The driver may be busy in another "
+                                         tr ("SoundMentor waited {0} s for {1} to open and uses {2} for now. The driver may be busy in another "
                                              "program or need a restart.",
                                              { juce::String (deviceguard::timeoutMs() / 1000), device, instead }),
                                          juce::MessageBoxIconType::WarningIcon);
@@ -1840,7 +1840,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
                                     ui::Notice n;
                                     n.kind = ui::Notice::Kind::problem;
                                     n.id = "audio.deviceHung";
-                                    n.text = tr ("{0} still did not answer. LYNX SHARE uses {1} for now.", { device, d != nullptr ? d->getName() : tr ("no audio device") });
+                                    n.text = tr ("{0} still did not answer. SoundMentor uses {1} for now.", { device, d != nullptr ? d->getName() : tr ("no audio device") });
                                     ui::notify (std::move (n));
                                 }
                                 else
@@ -1853,7 +1853,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         ui::Notice n;
         n.kind = ui::Notice::Kind::done;
         n.id = "audio.deviceLost"; // (replaces the notice of its loss)
-        n.text = tr ("{0} is back: LYNX SHARE uses it again", { device });
+        n.text = tr ("{0} is back: SoundMentor uses it again", { device });
         ui::notify (std::move (n));
     };
     if (startStyle.style != layoutstyle::Style::pattern)
@@ -5268,7 +5268,7 @@ void MainComponent::connectBrowser (BrowserComponent& b)
             return false;
         if (! mixer.loadPresetOnSelection (file))
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Open mixer track state"),
-                                                    tr ("This file is not a mixer track state LYNX SHARE can read."));
+                                                    tr ("This file is not a mixer track state SoundMentor can read."));
         return true;
     };
     // the Browser's "Current project" items (REA_rodada115)
@@ -11520,7 +11520,7 @@ void MainComponent::timerCallback()
             n.kind = ui::Notice::Kind::problem;
             n.id = "plugin.stateNotRead";
             n.text = tr ("No answer in time from: {0}", { names.joinIntoString (", ") });
-            n.detail = tr ("LYNX SHARE used the last settings it knew. Save the project again in a moment.");
+            n.detail = tr ("SoundMentor used the last settings it knew. Save the project again in a moment.");
             n.holdMs = 60000;
             ui::notify (std::move (n));
         }
@@ -11537,7 +11537,7 @@ void MainComponent::timerCallback()
             n.kind = ui::Notice::Kind::problem;
             n.id = "plugin.stateKept";
             n.text = tr ("Could not read the settings of: {0}", { names.joinIntoString (", ") });
-            n.detail = tr ("LYNX SHARE used the last settings it knew. Save the project again in a moment.");
+            n.detail = tr ("SoundMentor used the last settings it knew. Save the project again in a moment.");
             n.holdMs = 60000;
             ui::notify (std::move (n));
         }
@@ -11720,7 +11720,7 @@ void MainComponent::timerCallback()
         playStop();
     // round 190yw (ledger F-abletonLink): Link on and no other Link app seen for 20 s: the network or a firewall (UDP 20808)
     if (linkAlone.update (engine.getLink().isEnabled(), engine.getLink().peers(), juce::Time::getMillisecondCounterHiRes() / 1000.0))
-        ui::postNotice ({ tr ("Ableton Link: no other Link app found yet. The other app must be on the same network, and a firewall may be blocking Link (UDP port 20808): allow LYNX SHARE on private networks."), {} }, 12000);
+        ui::postNotice ({ tr ("Ableton Link: no other Link app found yet. The other app must be on the same network, and a firewall may be blocking Link (UDP port 20808): allow SoundMentor on private networks."), {} }, 12000);
 
     // (lit while the start waits for Link; FL shows its Pause glyph through the count-in too, live check 190iw Q7)
     const auto playing = transport.playing.load() || engine.isLinkWaiting() || (engine.isCountingIn() && layoutStyle == layoutstyle::Style::pattern);
@@ -11776,10 +11776,10 @@ void MainComponent::timerCallback()
             if (lynx::rt::shouldShowHint (PluginHost::settingsFolder().getChildFile ("realtime-hint-shown")))
                 juce::AlertWindow::showMessageBoxAsync (
                     juce::MessageBoxIconType::InfoIcon, tr ("Real-time priority"),
-                    tr ("The sound broke up, and Linux runs LYNX SHARE's audio thread at normal priority. Real-time priority makes dropouts much rarer:\n\n"
+                    tr ("The sound broke up, and Linux runs SoundMentor's audio thread at normal priority. Real-time priority makes dropouts much rarer:\n\n"
                         "- install rtkit (package \"rtkit\"; most desktops already have it), or\n"
                         "- add yourself to the \"audio\" group with an rtprio limit in /etc/security/limits.d (as for JACK),\n\n"
-                        "then log out and in again. LYNX SHARE never needs root. Options > Audio settings shows the current state."));
+                        "then log out and in again. SoundMentor never needs root. Options > Audio settings shows the current state."));
         }
     }
 
@@ -11879,7 +11879,7 @@ void MainComponent::updateTitle()
         // round 190xr (audit I-offline): offline mode is visible (Settings › General, LYNX_OFFLINE or --offline)
         const auto offlineTag = offline::enabled() ? " " + tr ("(offline)") : juce::String();
         window->setName ((engine.isModified() ? "* " : "")
-                         + (projectName.isNotEmpty() ? "LYNX SHARE - " + projectName : juce::String ("LYNX SHARE")) + importedSuffix + pluginsOff
+                         + (projectName.isNotEmpty() ? "SoundMentor - " + projectName : juce::String ("SoundMentor")) + importedSuffix + pluginsOff
                          + offlineTag + liveState);
     }
 }
@@ -11982,7 +11982,7 @@ bool MainComponent::explainRecordingFailure (const AudioEngine::RecordingNotice&
                 return;
             safe->recordingFolderOverride = folder;
             safe->engine.setRecordingTarget (folder, safe->projectName.isNotEmpty() ? juce::File::createLegalFileName (safe->projectName) : juce::String());
-            ui::postHint ({ tr ("Recordings go to {0} until LYNX SHARE closes", { folder.getFullPathName() }), tr ("Record again to use it") }, 6000);
+            ui::postHint ({ tr ("Recordings go to {0} until SoundMentor closes", { folder.getFullPathName() }), tr ("Record again to use it") }, 6000);
         });
     });
 }
@@ -12930,7 +12930,7 @@ void MainComponent::checkInterruptedTakes()
         names.add (juce::File (lynx::utf8text::toJuce (j.wav)).getFileName());
     const auto folder = juce::File (lynx::utf8text::toJuce (takes.front().wav)).getParentDirectory();
     auto* w = new juce::AlertWindow (tr ("Recordings recovered"),
-                                     tr ("LYNX SHARE was recording when it stopped. These takes were saved and repaired:\n{0}\n\nPut them on the Playlist "
+                                     tr ("SoundMentor was recording when it stopped. These takes were saved and repaired:\n{0}\n\nPut them on the Playlist "
                                          "where they were recorded?", { names.joinIntoString ("\n") }),
                                      juce::MessageBoxIconType::InfoIcon);
     w->addButton (tr ("Put them on the Playlist"), 1, juce::KeyPress (juce::KeyPress::returnKey));
@@ -12982,7 +12982,7 @@ void MainComponent::checkPreviousSession (juce::Time sessionStart)
     const auto message = recoveryBoxForTest (backup, buttons);
     const auto pluginNamed = recoveryPlugin.isNotEmpty();
     platform::testModeLog ("recovery box: " + backup.getFileName() + (pluginNamed ? " (plugin " + recoveryPlugin + ")" : juce::String()));
-    auto* w = new juce::AlertWindow (tr ("LYNX SHARE did not close properly"), message, juce::MessageBoxIconType::WarningIcon);
+    auto* w = new juce::AlertWindow (tr ("SoundMentor did not close properly"), message, juce::MessageBoxIconType::WarningIcon);
     if (pluginNamed)
     {
         w->addButton (tr ("Open backup without third-party plugins"), 3, juce::KeyPress (juce::KeyPress::returnKey));
@@ -13022,7 +13022,7 @@ void MainComponent::offerPluginFreeStart()
     ui::Notice n;
     n.kind = ui::Notice::Kind::info;
     n.id = "pluginFreeStart";
-    n.text = tr ("LYNX SHARE closed unexpectedly last time, after it had started");
+    n.text = tr ("SoundMentor closed unexpectedly last time, after it had started");
     n.detail = tr ("If a plugin caused it, open {0} again without third-party plugins: they stay in the project, switched off with their settings.",
                    { file.getFileName() });
     n.actionText = tr ("Start without plugins");
@@ -13063,7 +13063,7 @@ void MainComponent::newProject (bool askAlways)
             auto song = makeDefaultTemplateProject (&missing);
             startNewProject (std::move (song), {});
             if (missing)
-                ui::postHint ({ tr ("The default template was not found; LYNX SHARE's default project opened instead") }, 6000);
+                ui::postHint ({ tr ("The default template was not found; SoundMentor's default project opened instead") }, 6000);
             return;
         }
         showNewProjectDialog ([safe = juce::Component::SafePointer<MainComponent> (this)] (Song song, juce::File file) {
@@ -13129,8 +13129,8 @@ void MainComponent::openStartupProject()
         const auto file = templateFileOf (defaultTemplate());
         const auto unreadable = file != juce::File() && file.existsAsFile();
         startupOutcome = unreadable ? "template unreadable" : "template missing";
-        ui::postHint ({ unreadable ? tr ("The default template {0} could not be opened; LYNX SHARE's default project opened instead", { file.getFileName() })
-                                   : tr ("The default template was not found; LYNX SHARE's default project opened instead") },
+        ui::postHint ({ unreadable ? tr ("The default template {0} could not be opened; SoundMentor's default project opened instead", { file.getFileName() })
+                                   : tr ("The default template was not found; SoundMentor's default project opened instead") },
                       6000);
         return;
     }
@@ -13223,7 +13223,7 @@ void MainComponent::announceEditorCrash (const juce::String& plugin)
                        .withIconType (juce::MessageBoxIconType::WarningIcon)
                        .withTitle (tr ("Plugin crashed"))
                        .withMessage (tr ("{0} crashed. Save your project now (as a new file is safest).", { plugin }) + "\n\n"
-                                     + tr ("Its window was closed so that LYNX SHARE could keep running. The plugin may not work "
+                                     + tr ("Its window was closed so that SoundMentor could keep running. The plugin may not work "
                                            "properly until the project is opened again."))
                        .withButton (tr ("Save as..."));
     if (offerSeparate)
@@ -13270,7 +13270,7 @@ ui::Notice MainComponent::broughtBackNotice (const juce::String& plugins)
     ui::Notice n;
     n.kind = ui::Notice::Kind::problem;
     n.id = "plugin.broughtBack";
-    n.text = tr ("The connection to {0} was lost. LYNX SHARE started it again.", { plugins });
+    n.text = tr ("The connection to {0} was lost. SoundMentor started it again.", { plugins });
     n.detail = tr ("It has the settings from the last save or backup.");
     n.holdMs = 60000;
     return n;
@@ -13304,7 +13304,7 @@ void MainComponent::announceSeparateProcessCrash (const juce::String& plugin, bo
                        .withIconType (juce::MessageBoxIconType::WarningIcon)
                        .withTitle (tr ("Plugin crashed"))
                        .withMessage ((crashed ? where : tr ("{0} stopped responding (separate process).", { name })) + group + "\n\n"
-                                     + tr ("Only its process was affected: LYNX SHARE and your project kept running, and the plugin "
+                                     + tr ("Only its process was affected: SoundMentor and your project kept running, and the plugin "
                                            "was muted. Save your project.")
                                      + " " + tr ("Reload starts it again with the settings from the last save or backup."))
                        .withButton (tr ("Reload")) // (round 190ao: without reopening the project; only on request)
@@ -13350,7 +13350,7 @@ juce::AlertWindow* MainComponent::buildSaveCopyWindow (const juce::String& json,
                                      tr ("The copy opens in the release you pick. The open project stays as it is."), juce::MessageBoxIconType::NoIcon);
     juce::StringArray names;
     for (const auto& r : releases)
-        names.add ("LYNX SHARE " + r);
+        names.add ("SoundMentor " + r);
     w->addComboBox ("release", names, tr ("For"));
     list->setMultiLine (true);
     list->setReadOnly (true);
@@ -13397,7 +13397,7 @@ void MainComponent::saveCopyForOlder()
         const auto start = (safe->currentFile != juce::File() ? safe->currentFile.getParentDirectory()
                                                               : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory))
                                .getChildFile (olderlynx::copyName (projectStem (safe->projectName), release) + ProjectFile::extension);
-        safe->fileChooser = lynx::ui::makeFileChooser (tr ("Save a copy for LYNX SHARE {0}", { release }), start, juce::String ("*") + ProjectFile::extension);
+        safe->fileChooser = lynx::ui::makeFileChooser (tr ("Save a copy for SoundMentor {0}", { release }), start, juce::String ("*") + ProjectFile::extension);
         lynx::ui::launchChooser (safe->fileChooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                                   [json, release] (const juce::FileChooser& chooser) {
                                       auto file = chooser.getResult();
@@ -13415,7 +13415,7 @@ void MainComponent::saveCopyForOlder()
                                                                                                      : file.getFullPathName());
                                           return;
                                       }
-                                      ui::savedFile (tr ("Saved a copy for LYNX SHARE {0}", { release }), file); // (round 190qx)
+                                      ui::savedFile (tr ("Saved a copy for SoundMentor {0}", { release }), file); // (round 190qx)
                                   });
     }), true);
 }
@@ -13476,7 +13476,7 @@ void MainComponent::openFile (const juce::File& file)
     {
         if (const auto pid = otherWindowWith (file); pid != 0)
         {
-            auto* w = new juce::AlertWindow (tr ("{0} is already open in another LYNX SHARE window", { file.getFileName() }),
+            auto* w = new juce::AlertWindow (tr ("{0} is already open in another SoundMentor window", { file.getFileName() }),
                                              tr ("Both windows would save to the same file, and the last save would replace the other's changes."),
                                              juce::MessageBoxIconType::QuestionIcon);
             w->addButton (tr ("Switch to that window"), 1, juce::KeyPress (juce::KeyPress::returnKey));
@@ -13685,7 +13685,7 @@ bool MainComponent::openInNewWindow (const juce::File& file)
     auto child = std::make_unique<juce::ChildProcess>();
     if (! child->start (args, 0))
     {
-        ui::postHint ({ tr ("Could not open a new window: start LYNX SHARE again from its icon") }, 5000);
+        ui::postHint ({ tr ("Could not open a new window: start SoundMentor again from its icon") }, 5000);
         return false;
     }
     started.push_back (std::move (child));
@@ -13836,7 +13836,7 @@ void MainComponent::finishLynxOpen (const juce::File& file, Song song, bool with
         platform::testModeLog ("project saved by newer version " + savedBy);
         if (! platform::testMode())
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, tr ("Saved by a newer version"),
-                                                    tr ("This project was saved by LYNX SHARE {0}, and this is {1}. What the newer version added may be "
+                                                    tr ("This project was saved by SoundMentor {0}, and this is {1}. What the newer version added may be "
                                                         "lost if you save it here: use File › Save as... to keep the original.",
                                                         { savedBy, JUCE_APPLICATION_VERSION_STRING }));
     }
@@ -14345,7 +14345,7 @@ void MainComponent::showMissingFiles (bool afterOpening)
                     auto it = std::find_if (info.plugins.begin(), info.plugins.end(), [&] (const MissingPlugin& p) { return p.name == name; });
                     if (it == info.plugins.end())
                         it = info.plugins.insert (info.plugins.end(),
-                                                  MissingPlugin { name, {}, TR_NOOP ("LYNX SHARE substitute: {0} (the original plugin is used again once it is installed). FL Studio plays a missing plugin's slot unprocessed: a substitute slot's menu › Bypass all LYNX SHARE substitutes of this project does the same"),
+                                                  MissingPlugin { name, {}, TR_NOOP ("SoundMentor substitute: {0} (the original plugin is used again once it is installed). FL Studio plays a missing plugin's slot unprocessed: a substitute slot's menu › Bypass all SoundMentor substitutes of this project does the same"),
                                                                   effectInfo (fx.kind).name });
                     const auto user = song.mixer[t].name.empty() ? (t == 0 ? std::string ("Master") : "Insert " + std::to_string (t)) : song.mixer[t].name;
                     if (std::find (it->usedBy.begin(), it->usedBy.end(), user) == it->usedBy.end())
@@ -14801,7 +14801,7 @@ void MainComponent::tellStatesNotSaved (const juce::StringArray& plugins, std::f
                        .withIconType (juce::MessageBoxIconType::WarningIcon)
                        .withTitle (tr ("Some plugin settings were not saved"))
                        .withMessage (tr ("No answer in time from: {0}", { plugins.joinIntoString (", ") }) + "\n\n"
-                                     + tr ("The project was saved with the last settings LYNX SHARE knew, and stays marked as changed. Save again in a moment."))
+                                     + tr ("The project was saved with the last settings SoundMentor knew, and stays marked as changed. Save again in a moment."))
                        .withButton (tr ("Save again"));
     if (afterSaved)
         options = options.withButton (tr ("Continue without them"));
@@ -15007,7 +15007,7 @@ void MainComponent::chooseSaveFile (std::function<void()> afterSaved)
                                   }
                                   // FL warns the same way: the backup folder is cleaned up as new backups arrive
                                   auto* w = new juce::AlertWindow (tr ("Save in the backup folder?"),
-                                                                   tr ("This folder keeps LYNX SHARE's automatic backups and old ones are deleted as new "
+                                                                   tr ("This folder keeps SoundMentor's automatic backups and old ones are deleted as new "
                                                                        "ones arrive, so a project saved here can be lost. If you opened a backup, save it "
                                                                        "somewhere else."),
                                                                    juce::MessageBoxIconType::WarningIcon);
@@ -15038,7 +15038,7 @@ void MainComponent::writeProjectFile (const juce::File& file, std::function<void
     {
         if (const auto pid = otherWindowWith (file); pid != 0)
         {
-            auto* w = new juce::AlertWindow (tr ("{0} is also open in another LYNX SHARE window", { file.getFileName() }),
+            auto* w = new juce::AlertWindow (tr ("{0} is also open in another SoundMentor window", { file.getFileName() }),
                                              tr ("Saving here replaces the file that window saves to, and its next save replaces yours."),
                                              juce::MessageBoxIconType::WarningIcon);
             w->addButton (tr ("Save anyway"), 1);
@@ -15214,7 +15214,7 @@ void MainComponent::saveFromWindow (const SaveProjectRequest& request, std::func
     }
     // FL warns the same way: the backup folder is cleaned up as new backups arrive
     auto* w = new juce::AlertWindow (tr ("Save in the backup folder?"),
-                                     tr ("This folder keeps LYNX SHARE's automatic backups and old ones are deleted as new "
+                                     tr ("This folder keeps SoundMentor's automatic backups and old ones are deleted as new "
                                          "ones arrive, so a project saved here can be lost. If you opened a backup, save it "
                                          "somewhere else."),
                                      juce::MessageBoxIconType::WarningIcon);
@@ -15554,7 +15554,7 @@ juce::StringArray MainComponent::getMenuBarNames()
 juce::PopupMenu MainComponent::windowMenu()
 {
     juce::PopupMenu menu;
-    menu.addSectionHeader (tr ("LYNX SHARE windows"));
+    menu.addSectionHeader (tr ("SoundMentor windows"));
     const auto untitled = tr ("Untitled");
     const auto playing = [] (const juce::String& type, const juce::String& name) {
         return name.isEmpty() && type.isEmpty() ? juce::String() : "   (" + tr ("plays through {0}", { name.isNotEmpty() ? name : type }) + ")";
@@ -15809,7 +15809,7 @@ juce::PopupMenu MainComponent::buildBarMenu (int barIndex, const juce::String&)
         menu.addItem (tr ("Collect project samples into a folder..."), [this] { collectSamples(); });
         if (! discover::flExactMenus())
         {
-            menu.addSectionHeader ("LYNX SHARE"); // (the product's name)
+            menu.addSectionHeader ("SoundMentor"); // (the product's name)
             addLynxTools (menu);
             menu.addItem (tr ("Reference match..."), [this] { showReferenceMatch(); });
             menu.addItem (tr ("Chord helper") + "...", [this] {
@@ -16338,7 +16338,7 @@ juce::PopupMenu MainComponent::buildBarMenu (int barIndex, const juce::String&)
         else
         {
             // round 191u (round 3, item e1): LYNX's own settings together: Customize (also in Toolbar ▸), the extras, the wizard
-            menu.addSectionHeader ("LYNX SHARE"); // (the product's name)
+            menu.addSectionHeader ("SoundMentor"); // (the product's name)
             menu.addItem (tr ("Customize (menus, toolbar, pinned actions)..."), [this] { showCustomize (0); });
             menu.addItem (tr ("LYNX extras..."), [this] { openSettings ((int) SettingsPage::extras); });
         }
@@ -16434,8 +16434,8 @@ juce::PopupMenu MainComponent::buildBarMenu (int barIndex, const juce::String&)
                           [] { updater::goBack(); });
         }
         // round 190fq (LYNX's own): an optional way to donate, next to About in every layout; it never unlocks anything
-        menu.addItem (tr ("Support LYNX SHARE..."), [] { support::showSupportWindow(); });
-        menu.addItem (tr ("About LYNX SHARE"), [this] { showAboutWindow(); });
+        menu.addItem (tr ("Support SoundMentor..."), [] { support::showSupportWindow(); });
+        menu.addItem (tr ("About SoundMentor"), [this] { showAboutWindow(); });
     }
 
     return menu;
@@ -16445,7 +16445,7 @@ void MainComponent::showAboutWindow()
 {
     auto* window = makeAboutWindow().release();
     window->enterModalState (true, juce::ModalCallbackFunction::create ([] (int result) {
-                                 if (result == 2) // "Support LYNX SHARE"
+                                 if (result == 2) // "Support SoundMentor"
                                      support::showSupportWindow();
                              }),
                              true);
@@ -16513,7 +16513,7 @@ void MainComponent::applyMacMenu (bool install)
     chordOfShortcutText.clear(); // (the key map may have changed)
     if (appleMenuItems.getNumItems() == 0)
     {
-        appleMenuItems.addItem (tr ("About LYNX SHARE"), [this] { showAboutWindow(); });
+        appleMenuItems.addItem (tr ("About SoundMentor"), [this] { showAboutWindow(); });
         appleMenuItems.addSeparator();
         // macOS's place and key for an app's settings (⌘,)
         juce::PopupMenu::Item settings (tr ("Settings..."));
@@ -16672,7 +16672,7 @@ std::unique_ptr<juce::AlertWindow> MainComponent::makeAboutWindow()
             // paragraph under it (owner rule: the app lists every project format it opens and exports), a blank line
             // between paragraphs, each credit on its own line, full stops everywhere
             add (about,
-                 tr ("LYNX SHARE: a lightweight open-source DAW in C++20/JUCE with the FL Studio workflow: Channel rack, Piano roll, Playlist, Mixer and .flp import.")
+                 tr ("SoundMentor: a lightweight open-source DAW in C++20/JUCE with the FL Studio workflow: Channel rack, Piano roll, Playlist, Mixer and .flp import.")
                      // round 190mw (owner rule: the app lists every project format it opens and exports)
                      + "\n\n" + tr ("Opens .flp, .als, .flm, .dawproject, .band, .blx and .mmp projects, tracker modules and MIDI, and DirectWave, SoundFont, .gig and unprotected Kontakt instruments; exports .flp, .als, .flm, .dawproject and MIDI.")
                      // (round 190ud, issue #375: the sample formats, M4A / AAC included)
@@ -16686,7 +16686,7 @@ std::unique_ptr<juce::AlertWindow> MainComponent::makeAboutWindow()
                      + "\n" + tr ("Every open-source component and its license: THIRD_PARTY.md."),
                  theme::font (theme::type::small), quiet);
             // round 190fq: one short line under the logo, and a button to the Support window (Help › Support LYNX SHARE...)
-            add (support, tr ("LYNX SHARE is free and open source. Donations are optional and help it keep going."), theme::font (theme::type::body), quiet);
+            add (support, tr ("SoundMentor is free and open source. Donations are optional and help it keep going."), theme::font (theme::type::body), quiet);
             setSize (width, versionHeight + 14 + logoSize + 14 + height (about) + 10 + height (credits) + 14 + height (support));
         }
         // (each paragraph in lines of balanced length: no lone word on a line of its own)
@@ -16733,7 +16733,7 @@ std::unique_ptr<juce::AlertWindow> MainComponent::makeAboutWindow()
     };
     struct About final : ui::dialog::Dialog
     {
-        About() : ui::dialog::Dialog ("LYNX SHARE", width + 2 * ui::dialog::padding)
+        About() : ui::dialog::Dialog ("SoundMentor", width + 2 * ui::dialog::padding)
         {
             setComponentID ("about.window");
             addContent (body);
@@ -16742,7 +16742,7 @@ std::unique_ptr<juce::AlertWindow> MainComponent::makeAboutWindow()
         Body body;
     };
     auto window = std::make_unique<About>();
-    window->addDialogButton (tr ("Support LYNX SHARE"), 2).setComponentID ("about.support");
+    window->addDialogButton (tr ("Support SoundMentor"), 2).setComponentID ("about.support");
     window->addDialogButton (tr ("OK"), 1, true);
     return std::unique_ptr<juce::AlertWindow> (window.release());
 }
@@ -16765,7 +16765,7 @@ void MainComponent::showLanguageChoice (const juce::String& id)
     const juce::LocalisedStrings strings (table, false);
     auto say = [&] (const char* text) { return table.isEmpty() ? lynx::utf8text::toJuce (text) : strings.translate (lynx::utf8text::toJuce (text)); };
 
-    auto* window = new juce::AlertWindow (say (TR_NOOP ("Language")), say (TR_NOOP ("The new language is applied when LYNX SHARE restarts.")),
+    auto* window = new juce::AlertWindow (say (TR_NOOP ("Language")), say (TR_NOOP ("The new language is applied when SoundMentor restarts.")),
                                           juce::MessageBoxIconType::InfoIcon);
     window->addButton (say (TR_NOOP ("Restart now")), 1, juce::KeyPress (juce::KeyPress::returnKey));
     window->addButton (say (TR_NOOP ("Later")), 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -17148,7 +17148,7 @@ void MainComponent::showHelp()
                                   safe->closeHelp();
                                   safe->showShortcutManager();
                               }, room)).release());
-    options.dialogTitle = tr ("LYNX SHARE shortcuts");
+    options.dialogTitle = tr ("SoundMentor shortcuts");
     options.dialogBackgroundColour = theme::colour::bg2;
     options.useNativeTitleBar = true;
     options.resizable = true;
@@ -17248,7 +17248,7 @@ void MainComponent::showImportReport()
     if (const auto& matched = engine.getMatchedPlugins(); ! matched.isEmpty())
         text << tr ("Plugins found on this PC:") << "\n  " << matched.joinIntoString ("\n  ") << "\n\n";
     if (! missing.isEmpty())
-        text << tr ("Plugins not installed on this PC (or in a folder LYNX SHARE doesn't scan; Options > Setup wizard):") << "\n  "
+        text << tr ("Plugins not installed on this PC (or in a folder SoundMentor doesn't scan; Options > Setup wizard):") << "\n  "
              << missing.joinIntoString ("\n  ") << "\n\n";
     if (const auto& lost = engine.getPluginsWithoutState(); ! lost.isEmpty())
         text << tr ("Plugins found but playing their default settings (the project saved them for the other format, VST2/VST3):") << "\n  "

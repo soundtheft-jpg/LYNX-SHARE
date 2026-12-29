@@ -13,7 +13,7 @@ namespace lynx
 // The box's text in offline mode (the selftest reads it).
 inline juce::String offlineLinkText (const juce::String& url)
 {
-    return tr ("Offline mode is on, so LYNX SHARE did not open your web browser. The link is copied, to paste where you like:") + "\n\n" + url;
+    return tr ("Offline mode is on, so SoundMentor did not open your web browser. The link is copied, to paste where you like:") + "\n\n" + url;
 }
 
 // True when the browser was asked to open the link.

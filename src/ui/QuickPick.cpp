@@ -288,7 +288,7 @@ bool lynxGroup (juce::PopupMenu& menu, AudioEngine& engine, const std::vector<En
     }
     if (group.getNumItems() == 0)
         return false;
-    menu.addSubMenu ("LYNX SHARE", group); // (the product's name: not translated)
+    menu.addSubMenu ("SoundMentor", group); // (the product's name: not translated)
     menu.addSeparator();
     return true;
 }
@@ -298,7 +298,7 @@ void addGeneratorMenu (juce::PopupMenu& menu, AudioEngine& engine, std::function
                        std::function<void()> chooseSample, const ChannelDef* current, juce::Component* owner)
 {
     const auto entries = generatorEntries (engine, true);
-    // round 191u (round 2, item b1): LYNX's own instruments first, in a "LYNX SHARE" group (extra menus.lynxCategory)
+    // round 191u (round 2, item b1): LYNX's own instruments first, in a "SoundMentor" group (extra menus.lynxCategory)
     lynxGroup<GeneratorEntry, ChannelDef> (menu, engine, entries, true, pick);
     // issue #130: the plugin list first (the user's own instruments are the ones they reach for most), then FL's
     // generator categories below

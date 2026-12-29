@@ -3238,7 +3238,7 @@ public:
             g.setColour (theme::colour::textPrimary);
             g.setFont (theme::font (theme::type::small));
             g.drawFittedText (dataSource == natives::DataSource::ownForFl
-                                  ? tr ("FL Studio's data for this plugin is not on this computer: LYNX SHARE's own set plays instead, so it may sound different (the project is not changed).")
+                                  ? tr ("FL Studio's data for this plugin is not on this computer: SoundMentor's own set plays instead, so it may sound different (the project is not changed).")
                                   : tr ("Needs FL Studio's files: the engine file was not found, so the channel stays silent (its settings are kept)."),
                               band.reduced (6.0f, 0.0f).toNearestInt(), juce::Justification::centredLeft, 1, 1.0f);
         }
@@ -3271,7 +3271,7 @@ public:
         if (dataSource == natives::DataSource::own || dataSource == natives::DataSource::ownForFl) // (round 190rh)
             if (const auto* def = ref.get (engine))
                 if (const auto* e = natives::instrumentEngine (def->instrument))
-                    return tr ("{0} — FL's engine on LYNX SHARE's own data set", { lynx::utf8text::toJuce (e->name) });
+                    return tr ("{0} — FL's engine on SoundMentor's own data set", { lynx::utf8text::toJuce (e->name) });
         return drumsynth ? tr ("DrumSynth Live — FL's engine, patch on key {0}", { juce::String (editorKey) })
                                + (wavesFound ? tr (" (next hit; recorded waves from your FL installation)")
                                              : tr (" (next hit; silent: install FL Studio for its recorded waves)"))
@@ -6071,7 +6071,7 @@ private:
             ref.edit (engine, [s = *synth] (ChannelDef& channelDef) { channelDef.synth = s; });
         else
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("FL presets"),
-                                                    tr ("This preset is not for a synth LYNX SHARE converts, or it could not be read. Try another preset."));
+                                                    tr ("This preset is not for a synth SoundMentor converts, or it could not be read. Try another preset."));
     }
     MenuSlider porta;
     juce::ComboBox filterTypeBox;
@@ -9309,7 +9309,7 @@ juce::PopupMenu ChannelFrame::buildWrapperMenu()
         spec.extra = [safe, own, path, kind, next = spec.extra] (juce::PopupMenu& m) {
             if (next)
                 next (m);
-            m.addItem (own ? tr ("Use FL Studio's data") : tr ("Use LYNX SHARE's own data"), ! path.empty(), false, [safe, path, kind] {
+            m.addItem (own ? tr ("Use FL Studio's data") : tr ("Use SoundMentor's own data"), ! path.empty(), false, [safe, path, kind] {
                 if (safe != nullptr)
                     safe->engine.editSong ([ch = safe->channel, path, kind] (Song& s) {
                         if (ch >= 0 && ch < (int) s.channels.size() && s.channels[(std::size_t) ch].instrument == kind)

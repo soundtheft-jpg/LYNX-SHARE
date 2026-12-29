@@ -120,7 +120,7 @@ void PianoRollComponent::addScriptItems (juce::PopupMenu& menu)
             lynx::openWithSystem (dir);
     });
     menu.addSeparator();
-    menu.addSectionHeader ("LYNX SHARE");
+    menu.addSectionHeader ("SoundMentor");
     for (const auto& b : prscript::builtins())
     {
         ScriptRef r;

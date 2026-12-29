@@ -48,7 +48,7 @@ public:
     OscPanel()
     {
         addAndMakeVisible (intro);
-        intro.setText (tr ("Control LYNX SHARE from TouchOSC, Lemur or another OSC app, or from a web page on a phone or tablet. "
+        intro.setText (tr ("Control SoundMentor from TouchOSC, Lemur or another OSC app, or from a web page on a phone or tablet. "
                            "Both stay off until you turn them on, and a device can change nothing until you allow or pair it here."),
                        juce::dontSendNotification);
         styleNote (intro);

@@ -4878,7 +4878,7 @@ juce::PopupMenu MixerStrips::buildMenu (int t)
             lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe, targets] (const juce::FileChooser& fc) {
                 if (safe != nullptr && fc.getResult().existsAsFile() && ! mixerpresets::loadOnTracks (safe->engine, targets, fc.getResult()))
                     juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Open mixer track state"),
-                                                            tr ("This file is not a mixer track state LYNX SHARE can read."));
+                                                            tr ("This file is not a mixer track state SoundMentor can read."));
             });
         });
         // round 190ua (#370 follow-up, FL 2026 live 12-02): FL's item is also a drag source: dropped on another track (or the
@@ -6825,7 +6825,7 @@ juce::String addableEffectName (EffectKind kind)
     // LYNX's own pitch / frequency effects sit next to FL's look-alikes (Pitch Shifter, Frequency Shifter, Pitcher)
     // in the lists: tell them apart (round 162, issue #7 review)
     if (kind == EffectKind::pitchShift || kind == EffectKind::freqShift || kind == EffectKind::pitchCorrect)
-        return tr ("{0} (LYNX SHARE)", { name });
+        return tr ("{0} (SoundMentor)", { name });
     if (const auto* e = natives::effectEngine (kind))
     {
         if (! natives::available (*e, flStudioAccess()))
@@ -7598,7 +7598,7 @@ void addItems (juce::PopupMenu& menu, AudioEngine& engine, bool newProjects)
         juce::PopupMenu chain;
         const std::pair<const char*, MasterChain> chains[] = { { TR_NOOP ("Empty (nothing on the Master)"), MasterChain::empty },
                                                                { TR_NOOP ("Soft clipper only"), MasterChain::clipper },
-                                                               { TR_NOOP ("LYNX SHARE default (limiter)"), MasterChain::lynxDefault } };
+                                                               { TR_NOOP ("SoundMentor default (limiter)"), MasterChain::lynxDefault } };
         for (const auto& [label, c] : chains)
             chain.addItem (tr (label), true, d.master == c, [c = c] {
                 newProjectDefaults().master = c;
@@ -8611,7 +8611,7 @@ void EffectsPanel::paint (juce::Graphics& g)
         g.setColour (colour::info);
         g.setFont (font (type::caption));
         const auto original = lynx::utf8text::toJuce (substituteOriginalName (slot));
-        textcache::drawText (g, engine.getSong().substitutesBypassed ? tr ("LYNX SHARE substitute for {0} (bypassed)", { original }) : tr ("LYNX SHARE substitute for {0}", { original }),
+        textcache::drawText (g, engine.getSong().substitutesBypassed ? tr ("SoundMentor substitute for {0} (bypassed)", { original }) : tr ("SoundMentor substitute for {0}", { original }),
                     10 + titleWidth + 10, titleY,
                     juce::jmax (0, titleRight - 20 - titleWidth), 20, juce::Justification::centredLeft, true);
     }
@@ -9826,7 +9826,7 @@ bool EffectsPanel::dropPreset (const juce::File& file, juce::Point<int> position
         if (auto live = importLiveDevicePreset (std::vector<std::uint8_t> (bytes, bytes + data.getSize()), livePresetImportOptions (file), &error))
             return dropEffect (std::move (live->slot), position);
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, tr ("Preset"),
-                                                tr ("LYNX SHARE can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."));
+                                                tr ("SoundMentor can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."));
         return false;
     }
     const auto fx = effectFromFlPreset (std::vector<std::uint8_t> (bytes, bytes + data.getSize()), engine.getSong().bpm, natives::flDataReader (flStudioAccess()));
@@ -9834,7 +9834,7 @@ bool EffectsPanel::dropPreset (const juce::File& file, juce::Point<int> position
     if (! fx)
     {
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, tr ("Preset"),
-                                                tr ("LYNX SHARE can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."));
+                                                tr ("SoundMentor can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."));
         return false;
     }
 
@@ -10108,7 +10108,7 @@ void EffectsPanel::showAddMenu (int row)
 
     // the effect lands in the clicked empty slot (FL's slot places, round 170b); returns its index, -1 = not added
     auto place = [this, row] (EffectSlot fx) { return placeEffectAtRow (row, std::move (fx)); };
-    // round 191u (round 2, item b1; extra menus.lynxCategory): LYNX's own effects first, in a "LYNX SHARE" group
+    // round 191u (round 2, item b1; extra menus.lynxCategory): LYNX's own effects first, in a "SoundMentor" group
     quickpick::addLynxGroup (menu, engine, std::function<void (EffectSlot)> ([this, place] (EffectSlot fx) {
                                  const auto at = place (std::move (fx));
                                  if (at >= 0 && (*slots())[(std::size_t) at].kind == EffectKind::plugin)
@@ -10136,7 +10136,7 @@ void EffectsPanel::showAddMenu (int row)
             equivalents.addItem (lynx::utf8text::toJuce (entry.product) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + lynx::utf8text::toJuce (effectInfo (entry.effect).name),
                                  [place, entry] { place (makeSubstituteSlot (entry)); });
     if (equivalents.getNumItems() > 0)
-        menu.addSubMenu (tr ("LYNX SHARE equivalents"), equivalents);
+        menu.addSubMenu (tr ("SoundMentor equivalents"), equivalents);
 
     juce::PopupMenu plugins;
     addPluginItems (plugins, engine, false, [this, place] (PluginRef ref) {
@@ -10536,7 +10536,7 @@ void EffectsPanel::showSlotMenu (int slot)
         menu.addSubMenu (hasSpare ? tr ("A/B compare (B stored)") : tr ("A/B compare"), ab);
     }
     if (fx.isSubstitute()) // A/B of every substitute of the project at once (round 113)
-        menu.addItem (tr ("Bypass all LYNX SHARE substitutes of this project"), true, engine.getSong().substitutesBypassed, [this] {
+        menu.addItem (tr ("Bypass all SoundMentor substitutes of this project"), true, engine.getSong().substitutesBypassed, [this] {
             engine.editSong ([] (Song& song) { song.substitutesBypassed = ! song.substitutesBypassed; });
             repaint();
         });
@@ -10703,7 +10703,7 @@ juce::String issueText (const AudioEngine::RecordingNotice& notice)
         case I::silentTake:
             return tr ("The recording is silent: the audio input sent nothing but silence. Check that the insert's input is the "
                        "channel your microphone or instrument is plugged into (the input box above its effect slots), that the "
-                       "interface's input is not muted, and that LYNX SHARE may use the microphone (Windows: Settings > Privacy "
+                       "interface's input is not muted, and that SoundMentor may use the microphone (Windows: Settings > Privacy "
                        "> Microphone; macOS: System Settings > Privacy & Security > Microphone).");
         case I::failed: return tr ("The audio input could not be used: {0}", { notice.detail });
         case I::lowDisk:

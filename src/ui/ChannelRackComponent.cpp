@@ -4374,7 +4374,7 @@ ui::Hint ChannelRackComponent::hintAt (juce::Point<int> p)
             if (engine.playsStandIn (row))
                 h.text = name + " - " + tr ("Stand-in: its plugin is not installed on this PC, a render of this part plays (the plugin's settings are kept)");
             else if (row >= 0 && row < (int) song.channels.size() && playsFlexStandIn (song.channels[(std::size_t) row])) // round 190yo
-                h.text = name + " - " + tr ("FLEX stand-in: FLEX's sound packs are not opened in LYNX SHARE, a LYNX synth preset chosen by the FLEX preset's name plays (the FLEX settings go back with an export to FL Studio)");
+                h.text = name + " - " + tr ("FLEX stand-in: FLEX's sound packs are not opened in SoundMentor, a LYNX synth preset chosen by the FLEX preset's name plays (the FLEX settings go back with an export to FL Studio)");
             else if (engine.channelPluginOff (row)) // round 190ap
                 h.text = name + " - " + tr ("Plugin switched off: the project was opened without third-party plugins (its settings are kept; File › Switch plugins back on...)");
             if (engine.channelDeactivated (row)) // round 190op (P4)
@@ -5157,7 +5157,7 @@ void ChannelRackComponent::openChannelState (int channel)
                                  if (! loaded)
                                  {
                                      juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Browse channel states"),
-                                                                             tr ("This file is not a channel state LYNX SHARE can read."));
+                                                                             tr ("This file is not a channel state SoundMentor can read."));
                                      return;
                                  }
                                  closeEditor (channel);

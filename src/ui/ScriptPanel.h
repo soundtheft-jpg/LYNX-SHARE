@@ -128,7 +128,7 @@ public:
                 }
                 case T::surface:
                 {
-                    auto l = std::make_unique<juce::Label> (juce::String {}, tr ("(LYNX SHARE has no Control Surface presets: use FL Studio for them)"));
+                    auto l = std::make_unique<juce::Label> (juce::String {}, tr ("(SoundMentor has no Control Surface presets: use FL Studio for them)"));
                     l->setFont (theme::font (theme::type::caption));
                     l->setColour (juce::Label::textColourId, theme::colour::textDisabled);
                     editor = std::move (l);

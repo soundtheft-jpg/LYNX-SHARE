@@ -1378,7 +1378,7 @@ public:
         onPin = std::move (set);
         pin.setVisible (onPin != nullptr);
         pin.setEnabled (available);
-        pin.setTooltip (available ? tr ("Always on top: keep this window above LYNX SHARE's other windows") // (round 190qw, 190qx §2.1: the video
+        pin.setTooltip (available ? tr ("Always on top: keep this window above SoundMentor's other windows") // (round 190qw, 190qx §2.1: the video
                                   : tr ("Always on top is not available for a plugin in a separate process")); // window's name too)
         resized();
     }
@@ -3763,7 +3763,7 @@ bool canAlwaysRunSeparately (const juce::String& plugin)
 
 juce::String alwaysSeparateHint()
 {
-    return tr ("In a separate process, a plugin crash leaves LYNX SHARE running. Its window then opens on its own (no docking).");
+    return tr ("In a separate process, a plugin crash leaves SoundMentor running. Its window then opens on its own (no docking).");
 }
 
 CrashPrompt crashPrompt (const juce::String& plugin, bool onLoad)
@@ -3773,7 +3773,7 @@ CrashPrompt crashPrompt (const juce::String& plugin, bool onLoad)
     p.reload = ! onLoad;
     p.separate = canAlwaysRunSeparately (plugin);
     p.message = tr ("{0} crashed and was switched off.", { plugin }) + "\n\n"
-                + tr ("LYNX SHARE and your project kept running (an effect is bypassed, an instrument stays silent). Save your project.");
+                + tr ("SoundMentor and your project kept running (an effect is bypassed, an instrument stays silent). Save your project.");
     if (p.reload)
     {
         p.message << " " << tr ("Reload starts it again with the settings from the last save or backup.");
@@ -4468,7 +4468,7 @@ juce::PopupMenu pluginProcessingMenu (AudioEngine& engine, const PluginRef& curr
         });
         // round 192a: it runs separately because it crashed or stopped responding here before (the LYNX extra): forgotten here
         if (! always && pluginsRememberedAsCrashed().contains (name.trim(), true))
-            menu.addItem (tr ("Forget that {0} crashed (from its next load it runs inside LYNX SHARE)", { name }), [name] { forgetPluginCrash (name); });
+            menu.addItem (tr ("Forget that {0} crashed (from its next load it runs inside SoundMentor)", { name }), [name] { forgetPluginCrash (name); });
     }
     // FL's "Allow threaded processing" (on by default): off keeps this plugin on the audio thread itself, for plugins
     // that misbehave when called from several threads. Nothing is re-created.

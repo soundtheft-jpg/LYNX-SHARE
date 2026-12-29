@@ -438,7 +438,7 @@ public:
         find.onTextChange = [this] { refreshRows(); };
         addAndMakeVisible (find);
         pluginsOnly.setButtonText (tr ("Plugins only"));
-        pluginsOnly.setTooltip (tr ("Only third-party plugins (VST3 / CLAP), not LYNX SHARE's own instruments and effects"));
+        pluginsOnly.setTooltip (tr ("Only third-party plugins (VST3 / CLAP), not SoundMentor's own instruments and effects"));
         pluginsOnly.onClick = [this] { refreshRows(); };
         addAndMakeVisible (pluginsOnly);
         freeze.setButtonText (tr ("Freeze"));
@@ -736,7 +736,7 @@ private:
             const auto anything = ! monitor.rows ({}, table.sort).empty();
             table.emptyText = ! anything ? tr ("No instruments or effects to measure yet: add a channel or an effect, then play the song.")
                               : find.getText().isNotEmpty() ? tr ("Nothing matches \"{0}\". Clear Find to see every plugin.", { find.getText() })
-                                                            : tr ("No third-party plugins in this project. Switch off Plugins only to see LYNX SHARE's own.");
+                                                            : tr ("No third-party plugins in this project. Switch off Plugins only to see SoundMentor's own.");
         }
         total.setText (tr ("Whole rack: {0} (peak {1})", { percent (monitor.rackCurrent()), percent (monitor.rackPeak()) }), juce::dontSendNotification);
         setTracksText (tracksText (perfmon::trackSums (monitor.rows(), engine.getSong())));

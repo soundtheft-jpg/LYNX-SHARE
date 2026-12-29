@@ -945,7 +945,7 @@ public:
             }
             if (! fx)
             {
-                ui::postHint ({ tr ("LYNX SHARE can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."), {} }, 3000);
+                ui::postHint ({ tr ("SoundMentor can't build an effect from this preset. Load the plugin itself, then open the preset from its window's preset menu."), {} }, 3000);
                 return;
             }
         }
@@ -2658,7 +2658,7 @@ public:
         addAndMakeVisible (commitGroove);
         signature.setFont (font (type::small));
         signature.setColour (juce::Label::textColourId, colour::textPrimary);
-        signature.setTooltip (tr ("The project's time signature (clips have no signature of their own in LYNX SHARE)"));
+        signature.setTooltip (tr ("The project's time signature (clips have no signature of their own in SoundMentor)"));
         addAndMakeVisible (signature);
         loop.setButtonText (tr ("Loop"));
         loop.onClick = [this] { editSlot ([on = loop.getToggleState()] (ClipGridSlot& slot) { slot.loop = on; }); };
@@ -3443,7 +3443,7 @@ private:
             // (round 190kc: audio clips take a groove too, for Commit: LYNX plays grooves live on MIDI clips only)
             groove.setEnabled (c->kind == ClipKind::pattern || c->kind == ClipKind::audio);
             groove.setTooltip (c->kind == ClipKind::pattern ? tr ("The groove this clip plays through (the Groove Pool)")
-                                                            : tr ("The groove for this audio clip: Commit writes it as warp markers (LYNX SHARE plays grooves live on MIDI clips only)"));
+                                                            : tr ("The groove for this audio clip: Commit writes it as warp markers (SoundMentor plays grooves live on MIDI clips only)"));
             commitGroove.setEnabled (slot != nullptr && slot->groove != 0 && (c->kind == ClipKind::pattern || c->kind == ClipKind::audio));
         }
         if (slot != nullptr)

@@ -4056,7 +4056,7 @@ private:
     juce::PopupMenu scriptMenu()
     {
         juce::PopupMenu menu;
-        menu.addSectionHeader ("LYNX SHARE");
+        menu.addSectionHeader ("SoundMentor");
         std::map<juce::String, juce::PopupMenu> own;
         for (const auto& b : ae::script::builtins())
         {

@@ -71,12 +71,12 @@ std::vector<Pick> renamedGenerators (AudioEngine& engine, std::function<void (Ch
 // Round 166f (issue #16, FL's Plugin database folders) and 170b (Busy Works: "random order"): every built-in plugin
 // and every plugin the user put in a folder (the Browser's Plugin database), under its folder's heading ("Stock",
 // "Stock › EQ"), A-Z, as FL's mixer slot / Add menus: the user's folder, else FL's own category for FL's plugins
-// (Delay reverb, Dynamics, Filter...), else "LYNX SHARE" (first). Installed VST / CLAP plugins in no folder are not
+// (Delay reverb, Dynamics, Filter...), else "SoundMentor" (first). Installed VST / CLAP plugins in no folder are not
 // listed here (the Plugin › submenu). The view (Categories / Simple / Tree) is the user's. Returns whether anything
 // was added.
 bool addFolderGroups (juce::PopupMenu& menu, AudioEngine& engine, std::function<void (EffectSlot)> add);
 bool addFolderGroups (juce::PopupMenu& menu, AudioEngine& engine, std::function<void (ChannelDef)> add);
-// Round 191u (round 2, item b1; extra menus.lynxCategory, not with FL-exact menus): a "LYNX SHARE" submenu of LYNX's own
+// Round 191u (round 2, item b1; extra menus.lynxCategory, not with FL-exact menus): a "SoundMentor" submenu of LYNX's own
 // effects / instruments (core/FeatureMap.h ownPlugins, in that order) and a separator; they stay in their folders too.
 // False: nothing added (the extra off, or none available).
 bool addLynxGroup (juce::PopupMenu& menu, AudioEngine& engine, std::function<void (EffectSlot)> add);

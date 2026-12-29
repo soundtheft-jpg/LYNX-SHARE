@@ -88,14 +88,14 @@ inline int countImportable (const juce::File& zipFile, juce::String& version, ju
     std::string fromVersion;
     if (manifestIndex < 0)
     {
-        error = tr ("{0} is not a LYNX SHARE settings file", { zipFile.getFileName() });
+        error = tr ("{0} is not a SoundMentor settings file", { zipFile.getFileName() });
         return -1;
     }
     {
         std::unique_ptr<juce::InputStream> in (zip.createStreamForEntry (manifestIndex));
         if (in == nullptr || ! isManifest (in->readEntireStreamAsString().substring (0, 4096).toStdString(), &fromVersion))
         {
-            error = tr ("{0} is not a LYNX SHARE settings file", { zipFile.getFileName() });
+            error = tr ("{0} is not a SoundMentor settings file", { zipFile.getFileName() });
             return -1;
         }
     }
@@ -151,7 +151,7 @@ inline int stageImport (const juce::File& zipFile, const juce::File& folder, std
     if (staged == 0 || ! staging.getChildFile (juce::String::fromUTF8 (pendingNote.data(), (int) pendingNote.size())).replaceWithText (juce::String::fromUTF8 (noteText.data(), (int) noteText.size())))
     {
         staging.deleteRecursively();
-        error = tr ("{0} holds no settings LYNX SHARE can use", { zipFile.getFileName() });
+        error = tr ("{0} holds no settings SoundMentor can use", { zipFile.getFileName() });
         return 0;
     }
     return staged;
@@ -202,7 +202,7 @@ inline void chooseExport (const juce::File& folder, std::function<void (int file
 {
     auto chooser = ui::makeSharedFileChooser (tr ("Export settings"),
                                               juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-                                                  .getChildFile ("LYNX SHARE settings " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".zip"),
+                                                  .getChildFile ("SoundMentor settings " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".zip"),
                                               "*.zip");
     ui::launchChooser (chooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                        [chooser, folder, done] (const juce::FileChooser& fc) {
@@ -232,12 +232,12 @@ inline void chooseImport (const juce::File& folder, std::uint32_t pid, std::uint
                            if (count <= 0)
                            {
                                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Import settings"),
-                                                                       error.isNotEmpty() ? error : tr ("{0} holds no settings LYNX SHARE can use", { zip.getFileName() }));
+                                                                       error.isNotEmpty() ? error : tr ("{0} holds no settings SoundMentor can use", { zip.getFileName() }));
                                return;
                            }
                            juce::AlertWindow::showOkCancelBox (
                                juce::MessageBoxIconType::QuestionIcon, tr ("Import settings"),
-                               tr ("Import {0} settings files from {1} (LYNX SHARE {2})? They replace yours at the next start; the settings they "
+                               tr ("Import {0} settings files from {1} (SoundMentor {2})? They replace yours at the next start; the settings they "
                                    "replace are kept in a folder of their own in the settings folder.",
                                    { juce::String (count), zip.getFileName(), version.isNotEmpty() ? version : juce::String ("?") }),
                                tr ("Import"), tr ("Cancel"), nullptr,
@@ -251,7 +251,7 @@ inline void chooseImport (const juce::File& folder, std::uint32_t pid, std::uint
                                        return;
                                    }
                                    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::InfoIcon, tr ("Import settings"),
-                                                                       tr ("The imported settings are used when LYNX SHARE starts again."), tr ("Quit now"),
+                                                                       tr ("The imported settings are used when SoundMentor starts again."), tr ("Quit now"),
                                                                        tr ("Later"), nullptr, juce::ModalCallbackFunction::create ([quitNow] (int r) {
                                                                            if (r != 0 && quitNow)
                                                                                quitNow();

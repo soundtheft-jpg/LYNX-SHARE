@@ -149,7 +149,7 @@ juce::String fetchLink (const juce::String& url, const juce::File& folder, juce:
 {
     saved = juce::File();
     if (offline::enabled())
-        return tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
+        return tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded.");
     const auto text = url.trim().toStdString();
     auto kind = sampleanalysis::classifyLink (text);
     // (an Internet Archive link that names a file is a direct link; a test server stands in for archive.org)
@@ -157,7 +157,7 @@ juce::String fetchLink (const juce::String& url, const juce::File& folder, juce:
     if (kind == sampleanalysis::LinkKind::none)
         return tr ("That is not a web link (it should start with https://).");
     if (kind == sampleanalysis::LinkKind::unsupported)
-        return tr ("LYNX only fetches direct links to audio files (.wav, .mp3, .flac, .ogg, .m4a) and Internet Archive items. Download it with your browser instead: LYNX lists it under Recent downloads.");
+        return tr ("SoundMentor only fetches direct links to audio files (.wav, .mp3, .flac, .ogg, .m4a) and Internet Archive items. Download it with your browser instead: SoundMentor lists it under Recent downloads.");
     if (! folder.createDirectory())
         return tr ("can't write {0}", { folder.getFullPathName() });
     if (kind == sampleanalysis::LinkKind::archiveItem)
@@ -171,7 +171,7 @@ juce::String fetchLink (const juce::String& url, const juce::File& folder, juce:
             return error;
         const auto files = sampleanalysis::archiveAudioFiles (archiveFiles (metadata));
         if (files.empty())
-            return tr ("This Internet Archive item has no audio files LYNX can open.");
+            return tr ("This Internet Archive item has no audio files SoundMentor can open.");
         const auto pick = archiveChoice ? juce::jlimit (0, (int) files.size() - 1, archiveChoice (files)) : 0;
         fileUrl = lynx::utf8text::toJuce (sampleanalysis::archiveDownloadUrl (id, files[(std::size_t) pick].name, archiveBase().toStdString()));
     }
@@ -761,7 +761,7 @@ private:
         }
         if (offline::enabled())
         {
-            status.setText (tr ("LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."), juce::dontSendNotification);
+            status.setText (tr ("SoundMentor is in offline mode (LYNX_OFFLINE or --offline), so nothing is downloaded."), juce::dontSendNotification);
             return;
         }
         downloader::ensureReady ([safe = juce::Component::SafePointer<Panel> (this), url] (bool ready) {

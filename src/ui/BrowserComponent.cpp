@@ -1378,7 +1378,7 @@ public:
         // Generators
         {
             auto gens = folder (root.get(), tr ("Generators"), Icon::keyboard);
-            auto lynxGens = folder (gens.get(), "LYNX SHARE", Icon::folder);
+            auto lynxGens = folder (gens.get(), "SoundMentor", Icon::folder);
             auto flGens = folder (gens.get(), tr ("FL engines"), Icon::folder);
             // FL's VFX note processors (round 164b): channels with no sound, they play other channels / Patcher nodes
             auto vfxGens = folder (gens.get(), tr ("VFX (note effects)"), Icon::folder);
@@ -1421,7 +1421,7 @@ public:
         // Effects
         {
             auto fxs = folder (root.get(), tr ("Effects"), Icon::mixer);
-            auto lynxFx = folder (fxs.get(), "LYNX SHARE", Icon::folder);
+            auto lynxFx = folder (fxs.get(), "SoundMentor", Icon::folder);
             auto flFx = folder (fxs.get(), tr ("FL engines"), Icon::folder);
             auto installed = folder (fxs.get(), tr ("Installed"), Icon::folder);
             auto jsfxFx = folder (fxs.get(), "JSFX", Icon::folder); // (round 190pj)
@@ -2729,7 +2729,7 @@ public:
                 }
                 return itemHint (n);
             case Kind::plugins:
-                h.text = tr ("Plugin database: LYNX SHARE's built-in generators and effects, FL's engines and the installed plugins") + "  "
+                h.text = tr ("Plugin database: SoundMentor's built-in generators and effects, FL's engines and the installed plugins") + "  "
                          + (n.expanded ? tr ("[LMB] close") : tr ("[LMB] open"));
                 h.value = n.detail;
                 return h;
@@ -5777,7 +5777,7 @@ std::vector<BrowserComponent::FolderEntry> BrowserComponent::folderEntries() con
     std::vector<FolderEntry> out;
     out.push_back ({ browserview::projectRootId, tr ("Current project"), tr ("the project's patterns, channels, samples and history"),
                      view.shows (browserview::projectRootId), false, false });
-    out.push_back ({ browserview::pluginsRootId, tr ("Plugin database"), tr ("LYNX SHARE's, FL's and your installed plugins"),
+    out.push_back ({ browserview::pluginsRootId, tr ("Plugin database"), tr ("SoundMentor's, FL's and your installed plugins"),
                      view.shows (browserview::pluginsRootId), false, false });
     for (int i = 0; i < allRoots.size(); ++i)
     {
@@ -8117,7 +8117,7 @@ void BrowserComponent::loadSelected()
     {
         // Enter: into the selected LYNX Soundfont channel, else a new one
         if (! openSoundFontFile (engine, file, engine.getSelectedChannel()))
-            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Load SoundFont"), tr ("This file is not a SoundFont LYNX SHARE can read."));
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Load SoundFont"), tr ("This file is not a SoundFont SoundMentor can read."));
         return;
     }
     if (! onLoadIntoChannel || ! onLoadIntoChannel (file))
@@ -8243,7 +8243,7 @@ void BrowserComponent::openFile (const juce::File& file)
     if (file.hasFileExtension ("sf2;sf3;sfz"))
     {
         if (! openSoundFontFile (engine, file))
-            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Load SoundFont"), tr ("This file is not a SoundFont LYNX SHARE can read."));
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, tr ("Load SoundFont"), tr ("This file is not a SoundFont SoundMentor can read."));
         return;
     }
     if (isSamplerInstrumentFile (file))
@@ -8329,7 +8329,7 @@ void BrowserComponent::openFile (const juce::File& file)
         }
         else
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, tr ("Preset"),
-                                                    tr ("LYNX SHARE reads presets from 3x Osc, Sytrus, Harmor, GMS, Harmless, MiniSynth, DX10, Fruit Kick, Ogun and Sakura."));
+                                                    tr ("SoundMentor reads presets from 3x Osc, Sytrus, Harmor, GMS, Harmless, MiniSynth, DX10, Fruit Kick, Ogun and Sakura."));
         return;
     }
 

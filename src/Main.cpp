@@ -3403,7 +3403,7 @@ public:
             // the X resources and GNOME's scaling factor as the desktop has them (JUCE looks for gsettings / dconf in
             // /usr/bin only). Nothing is sent anywhere; the file is the user's to attach.
             juce::String r;
-            r << "LYNX SHARE " << JUCE_APPLICATION_VERSION_STRING << " display report\n";
+            r << "SoundMentor " << JUCE_APPLICATION_VERSION_STRING << " display report\n";
             for (const auto* name : { "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "DISPLAY", "GDK_SCALE", "GDK_DPI_SCALE", "QT_SCALE_FACTOR" })
                 r << name << "=" << juce::SystemStats::getEnvironmentVariable (name, "(unset)") << "\n";
             r << "global scale " << juce::Desktop::getInstance().getGlobalScaleFactor() << "\n";
@@ -6674,8 +6674,8 @@ public:
             const auto i = args.indexOf ("--menu-entry");
             const auto on = args[i + 1].unquoted() != "off";
             const auto ok = lynx::runningAsAppImage() && lynx::setAppImageMenuEntry (on);
-            std::fprintf (ok ? stdout : stderr, "%s\n", ok ? (on ? "LYNX SHARE added to the applications menu" : "LYNX SHARE removed from the applications menu")
-                                                         : "only the LYNX SHARE AppImage on Linux can do this");
+            std::fprintf (ok ? stdout : stderr, "%s\n", ok ? (on ? "SoundMentor added to the applications menu" : "SoundMentor removed from the applications menu")
+                                                         : "only the SoundMentor AppImage on Linux can do this");
             setApplicationReturnValue (ok ? 0 : 1);
             quit();
             return;
@@ -9957,16 +9957,16 @@ public:
     juce::String safeStartText() const
     {
         if (safeStartWhy == lynx::startupguard::Why::unfinishedSafe)
-            return lynx::tr ("The last two starts of LYNX SHARE did not finish, so this one is a clean start: LYNX SHARE started with "
+            return lynx::tr ("The last two starts of SoundMentor did not finish, so this one is a clean start: SoundMentor started with "
                              "its default settings, as on a new computer (your language stays). Your settings were moved, not deleted, "
                              "into the folder {0} in the settings folder; your projects are not touched. Copy files back from it one "
                              "at a time to find the one that stopped the start.",
                              { cleanStartFolder.isNotEmpty() ? cleanStartFolder : juce::String ("-") });
         auto text = safeStartWhy == lynx::startupguard::Why::asked
-                        ? lynx::tr ("LYNX SHARE was started in safe mode (--safe-mode).")
-                        : lynx::tr ("The last start of LYNX SHARE did not finish, so this one is a safe start.");
+                        ? lynx::tr ("SoundMentor was started in safe mode (--safe-mode).")
+                        : lynx::tr ("The last start of SoundMentor did not finish, so this one is a safe start.");
         text << " "
-             << lynx::tr ("It opened LYNX SHARE's default project instead of the start-up project, without the start page, the window's saved "
+             << lynx::tr ("It opened SoundMentor's default project instead of the start-up project, without the start page, the window's saved "
                           "place and panel layout or the start-up plugin scan. The next start is a normal one.");
         if (! safeStartSetAside.isEmpty())
             text << " " << lynx::tr ("The window and layout settings were kept as {0} in the settings folder.", { safeStartSetAside.joinIntoString (", ") });
@@ -10131,7 +10131,7 @@ public:
     void createMainWindow()
     {
         bindExportDoneSound(); // (round 190qr, #280)
-        mainWindow = std::make_unique<MainWindow> ("LYNX SHARE", *engine); // the brand; getApplicationName() stays "LYNX" (an id: instance lock, X11 WM_CLASS, ALSA client)
+        mainWindow = std::make_unique<MainWindow> ("SoundMentor", *engine); // the brand; getApplicationName() stays "LYNX" (an id: instance lock, X11 WM_CLASS, ALSA client)
         // round 190rp (decision O-2): the recovery box (MainComponent::checkPreviousSession, 2.5 s after the session
         // starts) names the plugin whose window was open when the last session ended and opens the backup without
         // third-party plugins by default
@@ -10197,14 +10197,14 @@ public:
             return;
         }
         auto message = lynx::tr ("The last session ended without closing normally. Last step: {0}. Backup copies of your project are in "
-                                 "LYNX SHARE's autosave folder; details in crash-history.log.",
+                                 "SoundMentor's autosave folder; details in crash-history.log.",
                                  { uncleanLastStep });
         uncleanLastStep.clear();
         if (lynx::startupguard::active()) // issue #433 (round 190vu): it stopped before its start finished
             message << "\n\n" << safeStartText();
         if (uncleanDevice.isNotEmpty()) // (round 190rp)
             message << "\n\n"
-                    << lynx::tr ("It stopped while the audio device {0} was opening, so LYNX SHARE started with the default device this time. "
+                    << lynx::tr ("It stopped while the audio device {0} was opening, so SoundMentor started with the default device this time. "
                                  "Choose {0} again in Options > Audio settings when its driver works (after an update or a restart, for example).",
                                  { uncleanDevice.fromFirstOccurrenceOf (": ", false, false) });
         const auto cause = uncleanCause();
@@ -10221,7 +10221,7 @@ public:
             message << "\n\n"
                     << (lynx::crashProneSeparate() && ! lynx::pluginSandboxEnabled()
                             ? lynx::tr ("The crash was inside the plugin {0}. It runs in a separate process from now on, so if it crashes again only "
-                                        "the plugin stops and LYNX SHARE keeps running.",
+                                        "the plugin stops and SoundMentor keeps running.",
                                         { cause.crashedPlugin })
                             : lynx::tr ("The crash was inside the plugin {0}.", { cause.crashedPlugin }));
         }
@@ -10237,7 +10237,7 @@ public:
         {
             lynx::setGpuRenderingEnabled (false);
             message << "\n\n"
-                    << lynx::tr ("The crash was in the graphics driver ({0}). LYNX SHARE now draws its windows without the GPU; you can turn GPU "
+                    << lynx::tr ("The crash was in the graphics driver ({0}). SoundMentor now draws its windows without the GPU; you can turn GPU "
                                  "rendering back on in Options > General settings (after a driver update, for example).",
                                  { cause.driverModule });
         }
@@ -10284,7 +10284,7 @@ public:
             lynx::crashreporter::showSeparateOfferBox (message, offer);
             return;
         }
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, lynx::tr ("LYNX SHARE closed unexpectedly"), message);
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, lynx::tr ("SoundMentor closed unexpectedly"), message);
     }
 
     // --opentime: after the start-up file was handed to the window
@@ -32119,7 +32119,7 @@ private:
                 }
                 lynx::ExportJob job (insert > 0 ? lynx::makeBounceSong (loader.getSong(), insert) : loader.getSong(), options, output);
                 job.setExtraData (true);
-                // round 190yw (G-audioExport:6.0): the WAV's LIST/INFO (Project info, "LYNX SHARE <version>") only with
+                // round 190yw (G-audioExport:6.0): the WAV's LIST/INFO (Project info, "SoundMentor <version>") only with
                 // --wav-info, so --export's files (the gold gate's md5s) do not change with the version or the metadata
                 job.setWavInfo (juce::JUCEApplication::getCommandLineParameters().contains ("--wav-info"));
                 const auto prepared = juce::Time::getMillisecondCounterHiRes();
@@ -35641,7 +35641,7 @@ private:
         {
             auto withProps = d;
             withProps.props.name = "Drum loop";
-            withProps.props.comments = "LYNX SHARE test loop";
+            withProps.props.comments = "SoundMentor test loop";
             withProps.props.tempo = 120.0;
             withProps.props.tempoSync = true;
             withProps.props.fineTune = 12.0;
@@ -36067,8 +36067,8 @@ private:
         {
             lynx::AudioEngine offline (false);
             offline.editSong ([] (lynx::Song& s) {
-                s.info = { "Night Drive", "LYNX SHARE demo", "Synthwave", "https://lynx-share.com",
-                           "Made with LYNX SHARE.\nDrums and bass from the Channel Rack, pads from the Browser.", false };
+                s.info = { "Night Drive", "SoundMentor demo", "Synthwave", "https://lynx-share.com",
+                           "Made with SoundMentor.\nDrums and bass from the Channel Rack, pads from the Browser.", false };
             }, false);
             auto shoot = [&] (lynx::SettingsPage page, const juce::String& name, int width, int height) {
                 auto panel = lynx::makeSettingsPanel (offline, page);
@@ -38821,9 +38821,9 @@ private:
                 for (juce::PopupMenu::MenuItemIterator it (help); it.next();)
                     if (! it.getItem().isSeparator)
                         items.add (it.getItem().text);
-                const auto support = items.indexOf (lynx::tr ("Support LYNX SHARE..."));
-                const auto about = items.indexOf (lynx::tr ("About LYNX SHARE"));
-                check (juce::String ("Help has Support LYNX SHARE... right above About LYNX SHARE (") + name + " layout)",
+                const auto support = items.indexOf (lynx::tr ("Support SoundMentor..."));
+                const auto about = items.indexOf (lynx::tr ("About SoundMentor"));
+                check (juce::String ("Help has Support SoundMentor... right above About SoundMentor (") + name + " layout)",
                        support >= 0 && about == support + 1);
                 saveMenus ({ lynx::tr ("Help") }, { help }, prefix + "-menu-help-" + name + ".png");
             }
@@ -38845,14 +38845,14 @@ private:
                        juce::String (lynx::links::liberapay).startsWith ("https://liberapay")
                            && static_cast<lynx::ui::dialog::Dialog*> (w.get())->dialogButton (2)->getTooltip() == juce::String (lynx::links::liberapay)
                            && static_cast<lynx::ui::dialog::Dialog*> (w.get())->dialogButton (3)->getTooltip() == juce::String (lynx::links::sponsors));
-                check ("Support window title", w->getName() == lynx::tr ("Support LYNX SHARE"));
+                check ("Support window title", w->getName() == lynx::tr ("Support SoundMentor"));
                 saveAlert (*w, "support");
             }
             // --- the About window ---------------------------------------------------------------------------------------
             {
                 auto w = lynx::MainComponent::makeAboutWindow();
                 const auto texts = buttonTexts (*w);
-                check ("About window: Support LYNX SHARE (result 2) and OK", texts == juce::StringArray { lynx::tr ("Support LYNX SHARE"), lynx::tr ("OK") });
+                check ("About window: Support SoundMentor (result 2) and OK", texts == juce::StringArray { lynx::tr ("Support SoundMentor"), lynx::tr ("OK") });
                 saveAlert (*w, "about");
             }
             // --- Settings › General › Show the support note -------------------------------------------------------------
@@ -41625,7 +41625,7 @@ private:
         // a swap through the Browser itself (the row of LYNX's Reverb, then Enter): the slot keeps its place, its off
         // state and its Mix; the link moves to the new device
         {
-            browser.showPluginDatabase ("LYNX SHARE", 0); // (the folder of LYNX's own effects, opened as a click would)
+            browser.showPluginDatabase ("SoundMentor", 0); // (the folder of LYNX's own effects, opened as a click would)
             browser.selectRowForSnapshot (lynx::tr (lynx::effectInfo (lynx::EffectKind::reverb).name));
             write ("03a-hotswap-row"); // the candidate's row selected
             check ("swap: Enter on the Reverb row is taken by hot-swap", browser.hotSwapLoadSelected());
@@ -46769,7 +46769,7 @@ private:
             auto item = [this] (juce::PopupMenu& m, int id, const char* text, bool enabled = true) {
                 m.addItem (text, enabled, false, [this, id] { picked = id; });
             };
-            menu.addSectionHeader ("LYNX SHARE");
+            menu.addSectionHeader ("SoundMentor");
             item (menu, 1, "Echoform");
             item (menu, 2, "EQ");
             item (menu, 3, "Halo");
@@ -48093,8 +48093,8 @@ private:
             {
                 // the Settings pages, with credits like a project imported from FL would carry
                 offline.editSong ([] (lynx::Song& s) {
-                    s.info = { "Night Drive", "LYNX SHARE demo", "Synthwave", "https://lynx-share.com",
-                               "Made with LYNX SHARE.\nDrums and bass from the Channel Rack, pads from the Browser.", false };
+                    s.info = { "Night Drive", "SoundMentor demo", "Synthwave", "https://lynx-share.com",
+                               "Made with SoundMentor.\nDrums and bass from the Channel Rack, pads from the Browser.", false };
                 }, false);
                 saveWindow (lynx::makeSettingsPanel (offline, lynx::SettingsPage::project), "-settings-project.png");
                 saveWindow (lynx::makeSettingsPanel (offline, lynx::SettingsPage::info), "-settings-info.png");

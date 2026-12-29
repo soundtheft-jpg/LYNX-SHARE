@@ -56,11 +56,11 @@ juce::String messageFor (writeblock::Kind kind, const juce::File& target, bool w
     switch (kind)
     {
         case Kind::blocked:
-            return windows ? tr ("Windows blocked LYNX SHARE from writing to this folder:\n{0}\n\nThe usual cause is Controlled folder access "
+            return windows ? tr ("Windows blocked SoundMentor from writing to this folder:\n{0}\n\nThe usual cause is Controlled folder access "
                                  "(Windows Security › Virus & threat protection › Ransomware protection). It keeps apps it does not know out of "
-                                 "Documents, Pictures, Music, Videos and Desktop. Allow LYNX SHARE there, or choose another folder.",
+                                 "Documents, Pictures, Music, Videos and Desktop. Allow SoundMentor there, or choose another folder.",
                                  { folder })
-                           : tr ("LYNX SHARE has no permission to write to this folder:\n{0}\n\nChoose another folder, or give your user "
+                           : tr ("SoundMentor has no permission to write to this folder:\n{0}\n\nChoose another folder, or give your user "
                                  "permission to write to this one.",
                                  { folder });
         case Kind::readOnly: return tr ("This drive or folder is read-only:\n{0}\n\nChoose another folder.", { folder });
