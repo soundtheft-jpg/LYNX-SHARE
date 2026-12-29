@@ -216,6 +216,46 @@ struct QuantizeOptions
 // [LIVE round 190aa] all seven measured settings note for note: Grid, End, Start + End, 50 %, 1/4, 1/16T, 1/8 + 1/8T.
 Notes quantize (Notes notes, const QuantizeOptions& options, std::int64_t grid);
 
+// --- Glissando ---------------------------------------------------------------------------------------------------
+// Live 12.1's MPE transformations (Glissando / LFO) and MPE Control: no Live save measures them, so the laws below
+// are [MAN] for what the tools do (the house dossier: Glissando "conecta el pitch de una nota a la siguiente con una
+// curva de pitch bend"; LFO "aplica un LFO a pitch bend, slide o pressure por nota") and [INFERRED] for every
+// parameter detail. Both write into the notes' own curves (core/NoteCurves.h), adding onto what is already there.
+struct GlissandoOptions
+{
+    float portion = 0.5f; // 0..1 of the note's own length over which its pitch settles from the previous note's pitch
+                          // to its own [INFERRED default and range]
+    enum Curve { linear, smooth };
+    int curve = smooth;   // linear: one straight segment; smooth: a smoothstep settle, written as 8 segments [INFERRED]
+};
+// Per channel, the notes in (start, key) order form a chain [INFERRED: chord tones chain in key order]: every note
+// after the first gets a pitch curve that starts at (previous key - this key) * 100 cents at its tick 0 and returns
+// to 0 at `portion` of its length, added onto its existing pitch curve and clamped to the lane's range. The first
+// note of each channel and notes whose predecessor has the same key stay untouched. `grid` is unused (the portion is
+// of the note itself, not of the grid); it keeps the tools' common signature.
+Notes glissando (Notes notes, const GlissandoOptions& options, std::int64_t grid);
+
+// --- LFO ---------------------------------------------------------------------------------------------------------
+struct LfoOptions
+{
+    enum Lane { pitch, timbre, pressure }; // the note curve lane written: pitch bend, slide (Mod X) or pressure
+    enum Shape { sine, triangle, square, sawUp, sawDown };
+    int lane = pitch;
+    int shape = sine;
+    double rateCyclesPerBeat = 1.0; // cycles per beat (a beat = ppq ticks) [INFERRED unit]
+    // the swing's amplitude around the note's baseline: cents on the pitch lane; a 0..1 amplitude on the timbre /
+    // pressure lanes, whose baselines are the note's own values — Mod X for timbre, and for pressure the value the
+    // note's Mod Y implies, clamp01 (2 * (modY - 0.5)) (core/NoteCurves.h: Mod Y = 0.5 + pressure / 2) [INFERRED law]
+    double depth = 100.0;
+    double phase = 0.0; // cycles added to every note's phase (each note's LFO starts at its own start) [INFERRED]
+};
+// The shape's value -1..1 at `cycles` cycles (0 = the note's start, before `phase` is added by lfo()).
+double lfoShape (int shape, double cycles) noexcept;
+// Adds depth * shape over each note's whole length onto the chosen lane (the existing curve summed in, the result
+// clamped to the lane's range), sampled densely: 16 breakpoints per cycle (32 for square), at least 4 segments, at
+// most 1024 [INFERRED sampling]. A rate of 0 or a depth of 0 changes nothing.
+Notes lfo (Notes notes, const LfoOptions& options, std::int64_t grid);
+
 // --- on a pattern ------------------------------------------------------------------------------------------------
 // Replaces the notes at `indices` by `result` (a tool's output for exactly those notes) and returns the new notes'
 // indices after sorting, for the selection.

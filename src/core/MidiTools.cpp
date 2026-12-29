@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <numeric>
 #include <tuple>
@@ -678,6 +679,123 @@ Notes velocityShaper (Notes notes, const VelocityShaperOptions& o, std::int64_t 
         x -= std::floor (x);
         const auto v = std::floor ((double) low + (double) (high - low) * velocityShape (o, x) + 1.0e-9); // [LIVE] rounds down
         n.velocity = (float) std::clamp (v, 1.0, 127.0) / 127.0f;
+    }
+    return notes;
+}
+
+// --- Glissando / LFO ---------------------------------------------------------------------------------------------
+namespace
+{
+// what a lane is worth while it has no points: the note's own value (core/NoteCurves.h)
+float laneBaseline (const Note& n, NoteCurveLane lane) noexcept
+{
+    switch (lane)
+    {
+        case NoteCurveLane::pitch: return n.finePitch;
+        case NoteCurveLane::timbre: return n.modX;
+        default: return std::clamp (2.0f * (n.modY - 0.5f), 0.0f, 1.0f); // pressure, from Mod Y
+    }
+}
+
+// Adds delta (tick) onto `lane` over [0, length]: the lane is resampled at the union of `ticks` and its own points
+// inside the range (each summed value clamped to the lane's range); its points past `length` are kept as they are.
+void addLaneDelta (Note& n, NoteCurveLane lane, double length, std::vector<double> ticks, const std::function<double (double)>& delta)
+{
+    const auto baseline = laneBaseline (n, lane);
+    const NoteCurves before = *n.curves; // (empty when the note has none)
+    const auto& old = before.lane (lane);
+    for (const auto& p : old)
+        if ((double) p.tick <= length)
+            ticks.push_back ((double) p.tick);
+    std::sort (ticks.begin(), ticks.end());
+    ticks.erase (std::unique (ticks.begin(), ticks.end()), ticks.end());
+
+    std::vector<NoteCurvePoint> points;
+    for (auto t : ticks)
+    {
+        t = std::clamp (t, 0.0, length);
+        points.push_back ({ (float) t, notecurves::clampValue (lane, (float) ((double) before.valueAt (lane, t, baseline) + delta (t))) });
+    }
+    for (const auto& p : old)
+        if ((double) p.tick > length)
+            points.push_back (p);
+    n.curves.edit().lane (lane) = std::move (points);
+    n.curves.tidy();
+}
+} // namespace
+
+Notes glissando (Notes notes, const GlissandoOptions& o, std::int64_t)
+{
+    const auto portion = std::clamp ((double) o.portion, 0.0, 1.0);
+    std::vector<std::size_t> order (notes.size());
+    std::iota (order.begin(), order.end(), std::size_t { 0 });
+    std::stable_sort (order.begin(), order.end(), [&notes] (std::size_t a, std::size_t b) {
+        return std::tie (notes[a].channel, notes[a].start, notes[a].key) < std::tie (notes[b].channel, notes[b].start, notes[b].key);
+    });
+    bool havePrevious = false;
+    int previousChannel = 0, previousKey = 0;
+    for (auto index : order)
+    {
+        auto& n = notes[index];
+        if (havePrevious && n.channel == previousChannel && portion > 0.0 && n.length > 0)
+        {
+            const auto cents = (double) (previousKey - n.key) * 100.0;
+            if (cents != 0.0)
+            {
+                const auto glideEnd = portion * (double) n.length;
+                const auto segments = o.curve == GlissandoOptions::linear ? 1 : 8;
+                std::vector<double> ticks;
+                for (int i = 0; i <= segments; ++i)
+                    ticks.push_back (glideEnd * (double) i / (double) segments);
+                addLaneDelta (n, NoteCurveLane::pitch, (double) n.length, std::move (ticks), [cents, glideEnd, smooth = o.curve != GlissandoOptions::linear] (double t) {
+                    if (t >= glideEnd)
+                        return 0.0;
+                    const auto u = glideEnd > 0.0 ? t / glideEnd : 1.0;
+                    return cents * (smooth ? 1.0 - u * u * (3.0 - 2.0 * u) : 1.0 - u);
+                });
+            }
+        }
+        havePrevious = true;
+        previousChannel = n.channel;
+        previousKey = n.key;
+    }
+    sortByTime (notes);
+    return notes;
+}
+
+double lfoShape (int shape, double cycles) noexcept
+{
+    const auto frac = cycles - std::floor (cycles); // 0..1 into the cycle
+    switch (shape)
+    {
+        case LfoOptions::triangle: return frac < 0.25 ? 4.0 * frac : frac < 0.75 ? 2.0 - 4.0 * frac : 4.0 * frac - 4.0;
+        case LfoOptions::square: return frac < 0.5 ? 1.0 : -1.0;
+        case LfoOptions::sawUp: return 2.0 * frac - 1.0;
+        case LfoOptions::sawDown: return 1.0 - 2.0 * frac;
+        default: return std::sin (2.0 * 3.14159265358979323846 * cycles); // sine
+    }
+}
+
+Notes lfo (Notes notes, const LfoOptions& o, std::int64_t)
+{
+    if (! (o.rateCyclesPerBeat > 0.0) || o.depth == 0.0)
+        return notes;
+    const auto lane = o.lane == LfoOptions::timbre ? NoteCurveLane::timbre
+                    : o.lane == LfoOptions::pressure ? NoteCurveLane::pressure
+                                                     : NoteCurveLane::pitch;
+    const auto perCycle = o.shape == LfoOptions::square ? 32 : 16;
+    for (auto& n : notes)
+    {
+        if (n.length <= 0)
+            continue;
+        const auto cycles = o.rateCyclesPerBeat * (double) n.length / (double) ppq;
+        const auto segments = std::clamp ((int) std::ceil (cycles * (double) perCycle), 4, 1024);
+        std::vector<double> ticks;
+        for (int i = 0; i <= segments; ++i)
+            ticks.push_back ((double) n.length * (double) i / (double) segments);
+        addLaneDelta (n, lane, (double) n.length, std::move (ticks), [&o] (double t) {
+            return o.depth * lfoShape (o.shape, o.rateCyclesPerBeat * t / (double) ppq + o.phase);
+        });
     }
     return notes;
 }
