@@ -74,6 +74,7 @@ inline int follow (Song& song, std::size_t channelsBefore)
 inline Song linearTemplate()
 {
     Song song;
+    song.mode = PlayMode::song; // (the arrangement is the home screen in Linear mode: Song mode, never Pattern)
     song.mixer = Song::defaultMixer();
     auto channel = [] (const char* name, InstrumentKind kind, float volume) {
         ChannelDef c;

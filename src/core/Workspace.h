@@ -85,9 +85,14 @@ struct Layout
     // the Playlist filling the rest (at the back of the stacking order), the Channel Rack floating over the Playlist; Piano Roll
     // and Mixer hidden with sensible rects for when they are first shown (Mixer at the bottom, Piano Roll above).
     static Layout makeDefault (int width, int height);
+    // SoundMentor's Linear mode default (2026-12-28): the arrangement-first desktop — the Browser docked
+    // at the left, the Playlist protagonist over the top of the rest, the Piano Roll open under it as the
+    // bottom panel, the Channel Rack and the Mixer hidden until called (F6 / F9), the Playlist focused.
+    static Layout makeLinearDefault (int width, int height);
     // The desktop changed size while the layout is still the untouched default: take the default rects for
     // the new size (instead of scaling), keeping what is shown, maximised, the order and the focus.
     void relayoutDefault (int newWidth, int newHeight);
+    void relayoutLinearDefault (int newWidth, int newHeight); // (the same, from makeLinearDefault)
 
     void bringToFront (Panel p);
     bool isFrontmost (Panel p) const; // topmost visible, attached panel

@@ -1624,6 +1624,9 @@ static std::vector<Chord> abletonChords (std::size_t index, std::vector<Chord> o
     auto only = [] (const Chord& c) { return std::vector<Chord> { c }; };
     if (id == "pianoRoll.duplicate" || id == "playlist.duplicate")
         prepend (ctrlD); // Duplicate: Ctrl+B still works, Ctrl+D shows first (as the liveReaper set)
+    else if (id == "rack.clone")
+        prepend (ctrlD); // Cmd+D in the Channel rack too: clone the selected channels (Alt+C still works) —
+                         // a panel's keys run only in its own context, so without this the rack's focus ate Cmd+D
     else if (id == "pianoRoll.deselect" || id == "playlist.deselect")
     {
         for (auto& c : out)
@@ -2026,6 +2029,13 @@ bool KeyMap::loadJson (const std::string& json, std::vector<std::string>* errors
         if (version < fileVersion)
             if (const auto* a = findAction (id); a != nullptr && parsed == a->defaults && defaultsFor (id) != a->defaults)
                 continue;
+        // SoundMentor (Linear mode): an entry that only restates the action's current defaults is not an
+        // override — overridesJson() never writes one, so it can only come from an older build's file (an
+        // early LYNX wrote every action) or a full-map export. Marking it user-set would pin the action:
+        // setShortcutSet moves only the actions still at their defaults, so a restated "Ctrl+B" on Duplicate
+        // kept Cmd+D dead under the ableton set (the v1 profile on the owner's Mac, 2026-12-28).
+        if (parsed == defaultsFor (id))
+            continue;
         setChords (id, std::move (parsed));
     }
     loading = false;

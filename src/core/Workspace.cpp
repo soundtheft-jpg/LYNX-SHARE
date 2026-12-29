@@ -197,6 +197,55 @@ void Layout::relayoutDefault (int newWidth, int newHeight)
     height = fresh.height;
 }
 
+void Layout::relayoutLinearDefault (int newWidth, int newHeight)
+{
+    const auto fresh = makeLinearDefault (newWidth, newHeight);
+
+    for (int i = 0; i < panelCount; ++i)
+        panels[(std::size_t) i].bounds = fresh.panels[(std::size_t) i].bounds;
+
+    width = fresh.width;
+    height = fresh.height;
+}
+
+Layout Layout::makeLinearDefault (int width, int height)
+{
+    Layout l;
+    l.width = std::max (1, width);
+    l.height = std::max (1, height);
+    const auto w = l.width, h = l.height;
+    auto state = [] (Rect r, bool visible) {
+        PanelState p;
+        p.bounds = r;
+        p.visible = visible;
+        return p;
+    };
+
+    // the Browser docked at the left, full height, as in the default desktop
+    const auto browserWidth = std::clamp (w * 17 / 100, minWidth, 260);
+    l[Panel::browser] = state ({ 0, 0, browserWidth, h }, true);
+
+    // the arrangement over the top ~58 %, the Piano Roll open under it: the split Live opens with. On a
+    // short desktop the Roll keeps its minimum height and the Playlist takes what is left.
+    const auto gap = 8;
+    const auto rollHeight = std::clamp (h * 42 / 100, std::min (pianoRollMinHeight, std::max (minHeight, h - gap - minHeight)), h);
+    const auto playlistHeight = std::max (minHeight, h - rollHeight - gap);
+    l[Panel::playlist] = state ({ browserWidth, 0, w - browserWidth, playlistHeight }, true);
+    l[Panel::pianoRoll] = state ({ browserWidth, playlistHeight + gap, w - browserWidth, h - playlistHeight - gap }, true);
+
+    // hidden until called, with the default desktop's rects for when they are first shown
+    const auto fresh = makeDefault (w, h);
+    l[Panel::channelRack] = state (fresh[Panel::channelRack].bounds, false);
+    l[Panel::mixer] = state (fresh[Panel::mixer].bounds, false);
+
+    for (auto& p : l.panels)
+        p.bounds = clampInto (p.bounds, w, h);
+
+    l.order = { Panel::browser, Panel::playlist, Panel::pianoRoll, Panel::mixer, Panel::channelRack };
+    l.focused = Panel::playlist;
+    return l;
+}
+
 void Layout::bringToFront (Panel p)
 {
     order.erase (std::remove (order.begin(), order.end(), p), order.end());
