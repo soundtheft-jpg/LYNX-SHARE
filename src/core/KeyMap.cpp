@@ -211,6 +211,10 @@ std::vector<Action> makeActions()
         // Ctrl+Shift+Alt+C; REA round 168e)
         { "tools.consolidateSelection", TR_NOOP ("Consolidate playlist selection (from selection start)"), Context::global, { chord ('C', ctrl | alt) } },
         { "tools.consolidateSelectionSongStart", TR_NOOP ("Consolidate playlist selection (from song start)"), Context::global, { chord ('C', ctrl | shift | alt) } },
+        // SoundMentor's Linear mode (Modo Lineal): creating tracks and clips the linear way. No FL default keys (the
+        // "ableton" shortcut set gives them the linear workflow's keys); dispatched by MainComponent / the Playlist.
+        { "tracks.insertMidi", TR_NOOP ("Insert MIDI track"), Context::global, {} },
+        { "tracks.insertAudio", TR_NOOP ("Insert audio track"), Context::global, {} },
         { "edit.undo", TR_NOOP ("Undo"), Context::global, { chord ('Z', ctrl) } },
         // FL's Edit › "Undo backwards" (EditUndoBackwardsAction, Ctrl+Alt+Z; round 167k): one more step back
         { "edit.undoBackwards", TR_NOOP ("Undo backwards"), Context::global, { chord ('Z', ctrl | alt) } },
@@ -719,6 +723,10 @@ std::vector<Action> makeActions()
         // issue #285 (round 190rc, LYNX extra): FL slices with the Slice tool only (no command, no key); Live's Split is
         // Ctrl+E in the Clip-launch layout. No default key, so FL's list stays as it is
         { "playlist.splitAtPlayhead", TR_NOOP ("Cut clips at the song position (the selected ones, else every clip there)"), Context::playlist, {} },
+        // SoundMentor's Linear mode: a new MIDI clip on the selected track, and renaming the selected track (the
+        // "ableton" shortcut set keys them; the Playlist dispatches both)
+        { "tracks.insertMidiClip", TR_NOOP ("Insert MIDI clip (on the selected track)"), Context::playlist, {} },
+        { "tracks.rename", TR_NOOP ("Rename the selected track"), Context::playlist, {} },
         // issue #424 (round 190xm, LYNX's own: FL has the gain handle's menu only): its Type in value... and Reset gain as actions
         // on the selected audio clips; no default keys
         { "playlist.clipGainSet", TR_NOOP ("Set clip gain... (the selected audio clips: type a value in dB)"), Context::playlist, {} },
@@ -1581,23 +1589,111 @@ std::vector<Chord> KeyMap::flNewProjectChords()
 
 const char* shortcutSetId (ShortcutSet set) noexcept
 {
-    return set == ShortcutSet::liveReaper ? "liveReaper" : "fl";
+    return set == ShortcutSet::liveReaper ? "liveReaper" : set == ShortcutSet::ableton ? "ableton" : "fl";
 }
 
 ShortcutSet shortcutSetFromId (const std::string& id) noexcept
 {
-    return id == "liveReaper" ? ShortcutSet::liveReaper : ShortcutSet::fl;
+    return id == "liveReaper" ? ShortcutSet::liveReaper : id == "ableton" ? ShortcutSet::ableton : ShortcutSet::fl;
 }
 
 const char* shortcutSetName (ShortcutSet set) noexcept
 {
-    return set == ShortcutSet::liveReaper ? TR_NOOP ("Live / Reaper style") : TR_NOOP ("FL Studio");
+    return set == ShortcutSet::liveReaper ? TR_NOOP ("Live / Reaper style")
+           : set == ShortcutSet::ableton ? TR_NOOP ("Linear mode")
+                                          : TR_NOOP ("FL Studio");
+}
+
+// SoundMentor's Linear mode (Modo Lineal): the "ableton" shortcut set's moves over FL's defaults. The linear
+// workflow's keys, on the fork's own actions (workflow parity with the reference DAW is the point of the mode; no
+// text, code or look is taken from it). A key the set takes is freed on its old action in this set only, so no
+// chord ever names two actions in one context; the user's own keys still stay on top (setShortcutSet's rule).
+static std::vector<Chord> abletonChords (std::size_t index, std::vector<Chord> out)
+{
+    const std::string id (actions()[index].id);
+    const Chord ctrlD { 'D', ctrl };
+    auto prepend = [&out] (const Chord& c) {
+        if (std::find (out.begin(), out.end(), c) == out.end())
+            out.insert (out.begin(), c);
+    };
+    auto only = [] (const Chord& c) { return std::vector<Chord> { c }; };
+    if (id == "pianoRoll.duplicate" || id == "playlist.duplicate")
+        prepend (ctrlD); // Duplicate: Ctrl+B still works, Ctrl+D shows first (as the liveReaper set)
+    else if (id == "pianoRoll.deselect" || id == "playlist.deselect")
+    {
+        for (auto& c : out)
+            if (c == ctrlD)
+                c = Chord { 'A', (std::uint8_t) (ctrl | shift) }; // Deselect gives Ctrl+D up
+    }
+    else if (id == "transport.record")
+        prepend (Chord { f9, none }); // F9 records; R still works (the Mixer gives F9 up in this set)
+    else if (id == "panel.mixer")
+        out = only (Chord { 'M', (std::uint8_t) (ctrl | alt) }); // Cmd+Option+M (F9 is Record here)
+    else if (id == "panel.browser")
+        prepend (Chord { 'B', (std::uint8_t) (ctrl | alt) }); // Cmd+Option+B
+    else if (id == "playlist.duplicateLinked")
+        out = {}; // its Ctrl+Alt+B is the Browser's key in this set (the menu item keeps working)
+    else if (id == "file.exportMaster")
+        out = {}; // its Ctrl+Alt+M is the Mixer's key in this set
+    else if (id == "transport.pause")
+        prepend (Chord { space, shift }); // Shift+Space: play on from where playback stopped
+    else if (id == "transport.playFromStart")
+        out = {}; // Shift+Space is Continue in this set
+    else if (id == "record.captureMidi")
+        prepend (Chord { 'C', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+C: Capture MIDI
+    else if (id == "pattern.clone")
+        out = {}; // its Ctrl+Shift+C is Capture MIDI's key in this set
+    else if (id == "tools.consolidateSelection")
+        prepend (Chord { 'J', ctrl }); // Cmd+J: Consolidate (Ctrl+Alt+C still works)
+    else if (id == "options.multilink")
+        out = {}; // its Ctrl+J is Consolidate's key in this set
+    else if (id == "playlist.splitAtPlayhead")
+        out = only (Chord { 'E', ctrl }); // Cmd+E: Split at the playhead / selection
+    else if (id == "playlist.loopSwitch")
+        out = only (Chord { 'L', ctrl }); // Cmd+L: the loop over the time selection
+    else if (id == "pianoRoll.quickQuantize")
+        prepend (Chord { 'U', ctrl }); // Cmd+U: Quantize (the roll's own settings)
+    else if (id == "pianoRoll.quantize")
+        prepend (Chord { 'U', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+U: Quantize settings...
+    else if (id == "pianoRoll.liveQuantize" || id == "pianoRoll.liveQuantizeSettings")
+        out = {}; // the Clip-launch editor calls these by id (its hardcoded keys); in the main roll Cmd+U is Quantize
+    else if (id == "playlist.zoomSelection")
+        prepend (Chord { 'Z', none }); // Z: zoom to the selection
+    else if (id == "playlist.tool.zoom")
+        out = {}; // Z zooms to the selection in this set (no Zoom tool key)
+    else if (id == "playlist.zoomAll")
+        prepend (Chord { 'W', none }); // W: zoom to show everything
+    else if (id == "playlist.previousView" || id == "pianoRoll.previousView")
+        out = only (Chord { 'X', none }); // X: back to the view before the zoom
+    else if (id == "pianoRoll.tool.pencil" || id == "playlist.tool.pencil")
+        prepend (Chord { 'B', none }); // B: the Draw tool, in both editors
+    else if (id == "pianoRoll.tool.brush" || id == "playlist.tool.brush")
+        out = {}; // B is Draw in this set (Paint keeps its toolbar button)
+    else if (id == "file.export")
+        out = only (Chord { 'R', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+R: the Export dialog
+    else if (id == "file.exportMp3")
+        out = {}; // its Ctrl+Shift+R opens the Export dialog in this set
+    else if (id == "view.typingPiano")
+        out = {}; // its Ctrl+T inserts an audio track in this set (the typing keyboard keeps its toolbar switch)
+    else if (id == "playlist.markerAuto" || id == "pianoRoll.markerAuto")
+        out = {}; // their Ctrl+T inserts an audio track in this set (Add auto marker keeps its menu item)
+    else if (id == "tracks.insertMidi")
+        out = only (Chord { 'T', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+T
+    else if (id == "tracks.insertAudio")
+        out = only (Chord { 'T', ctrl }); // Cmd+T
+    else if (id == "tracks.insertMidiClip")
+        out = only (Chord { 'M', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+M (the Playlist's context wins over Export MIDI)
+    else if (id == "tracks.rename")
+        out = only (Chord { 'R', ctrl }); // Cmd+R (the Playlist's context wins over Export WAV)
+    return out;
 }
 
 // Issue #412 (round 190vq): the "Live / Reaper style" set's moves over FL's defaults
 std::vector<Chord> KeyMap::defaultChords (std::size_t index) const
 {
     auto out = flDefaultChords (index);
+    if (keySet == ShortcutSet::ableton)
+        return abletonChords (index, std::move (out));
     if (keySet != ShortcutSet::liveReaper)
         return out;
     const std::string id (actions()[index].id);

@@ -728,6 +728,7 @@ public:
         styleLabel (shortcutSetLabel, tr ("Shortcut set"));
         shortcutSetBox.addItem (tr (keys::shortcutSetName (keys::ShortcutSet::fl)), 1);
         shortcutSetBox.addItem (tr (keys::shortcutSetName (keys::ShortcutSet::liveReaper)), 2);
+        shortcutSetBox.addItem (tr (keys::shortcutSetName (keys::ShortcutSet::ableton)), 3);
         shortcutSetBox.setSelectedId ((hooks.shortcutSet ? hooks.shortcutSet() : 0) + 1, juce::dontSendNotification);
         shortcutSetBox.onChange = [this] {
             if (hooks.setShortcutSet)

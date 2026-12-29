@@ -546,6 +546,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
             safe->setToolbarLayout (safe->toolbarLayout, false); // (round 190ss: the pinned actions' switch: their row in or out)
             if (workflowextras::trackOnlySwitchedOn()) // (issue #246: only when the mode comes on; the rack may be opened after)
                 safe->hidePanelForTrackOnly();
+            safe->applyModeKeyMap(); // (SoundMentor's Linear mode: its shortcut set follows the mode)
         }
     };
     mixeroptions::setShowUsedOnly = [safe = juce::Component::SafePointer<MainComponent> (this)] (bool on) {
@@ -597,6 +598,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     {
         engine.getRollingLog().setEnabled (true); // on by default, as in FL (Tools › Audio logger)
         loadUiSettings();
+        workflowextras::applyLinearDefault(); // SoundMentor: Linear mode on by default (a profile's own off stays)
         autolookui::load(); // issue #239 (round 190od): the user's automatic colour / icon rules
         loadOnboarding(); // round 190np: the welcome card's answer, the Next-3 ticks, the tips seen
         onboardingOn = true;
@@ -5187,7 +5189,15 @@ void MainComponent::loadKeyMap()
             juce::Logger::writeToLog ("keys.json: " + juce::String (e));
     }
     keyMap.setFlFileKeys (layoutStyle == layoutstyle::Style::pattern); // round 190rs (D-4): FL's Ctrl+N in the Pattern layout
-    keyMap.setShortcutSet (savedShortcutSet()); // issue #412 (round 190vq): Settings › General › Shortcut set
+    applyModeKeyMap(); // (the saved shortcut set, or Linear mode's while Track-only mode is on)
+}
+
+void MainComponent::applyModeKeyMap()
+{
+    // SoundMentor's Linear mode (Modo Lineal): Track-only mode on (the Pattern layout) puts the "ableton" shortcut
+    // set in charge; off, the set saved in Settings › General rules. Only the actions still at their defaults move:
+    // the user's own keys stay on top of either set (KeyMap::setShortcutSet's rule, issue #412).
+    keyMap.setShortcutSet (trackonly::active() ? keys::ShortcutSet::ableton : savedShortcutSet());
 
     auto keyOf = [this] (const std::string& id) {
         const auto& chords = keyMap.chordsFor (id);
@@ -7226,6 +7236,7 @@ void MainComponent::setLayoutStyle (layoutstyle::Style style, bool swapLayout)
     applyToolbarLook(); // round 190iv: the toolbar of this layout style (Pattern: FL's, as it was)
     if (trackonly::active()) // round 190iu: Track-only mode keeps the Channel rack hidden (core/TrackOnly.h)
         hidePanelForTrackOnly();
+    applyModeKeyMap(); // (SoundMentor's Linear mode: the layout decides whether its shortcut set rules)
     if (onboardingOn) // round 190np: another layout, another empty-state hint (and the cards' place)
     {
         updateEmptyHint();

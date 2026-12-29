@@ -102,7 +102,7 @@ void offerTracksForEveryInstrument()
     const auto count = trackonly::withoutTrack (boundEngine->getSong());
     if (count == 0)
         return;
-    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, tr ("Track-only mode"),
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, tr ("Linear mode"),
                                         tr ("{0} instruments of this project have no track of their own. Give each one an instrument track now? (One step: Edit › Undo takes it back.)",
                                             { juce::String (count) }),
                                         tr ("Yes"), tr ("No"), nullptr, juce::ModalCallbackFunction::create ([] (int result) {
@@ -113,6 +113,13 @@ void offerTracksForEveryInstrument()
 } // namespace
 
 void bind (AudioEngine* engine) { boundEngine = engine; }
+
+// SoundMentor's Linear mode: a project opened with the mode on is offered its instrument tracks (the same offer
+// the mode's switch-on makes; a no-op when every instrument already has its track)
+void offerTracksForEveryInstrumentOnOpen()
+{
+    offerTracksForEveryInstrument();
+}
 
 bool channelRackOpened()
 {
@@ -136,10 +143,10 @@ bool trackOnlySwitchedOn()
 void addLayoutItems (juce::PopupMenu& menu, bool patternLayout)
 {
     menu.addSeparator();
-    menu.addItem (tr ("Track-only mode (1 track = 1 instrument, the Channel rack hidden)"), patternLayout, trackonly::enabled(),
+    menu.addItem (tr ("Linear mode (1 track = 1 instrument, the Channel rack hidden)"), patternLayout, trackonly::enabled(),
                   [] { setExtra ("layout.trackOnly", ! trackonly::enabled()); });
     // round 190qu (Discord 11-24, sidthenugget): a pattern project into 1 track = 1 instrument, with FL's Split by channel
-    menu.addItem (tr ("Convert project to Track-only..."), patternLayout && boundEngine != nullptr, false, [] { runAction ("layout.convertTrackOnly"); });
+    menu.addItem (tr ("Convert project to Linear mode..."), patternLayout && boundEngine != nullptr, false, [] { runAction ("layout.convertTrackOnly"); });
 }
 
 // Round 190qu: "Convert project to Track-only" (trackonly::convertProject) after a confirmation; switches the mode on
@@ -148,8 +155,8 @@ static void convertToTrackOnly()
     if (boundEngine == nullptr)
         return;
     juce::AlertWindow::showOkCancelBox (
-        juce::MessageBoxIconType::QuestionIcon, tr ("Convert project to Track-only"),
-        tr ("Every pattern clip of the arrangement is split by channel (Patterns › Split by channel) and each part goes onto its instrument's own track, at the same place. The song sounds the same; one step: Edit › Undo takes it back. Track-only mode is switched on."),
+        juce::MessageBoxIconType::QuestionIcon, tr ("Convert project to Linear mode"),
+        tr ("Every pattern clip of the arrangement is split by channel (Patterns › Split by channel) and each part goes onto its instrument's own track, at the same place. The song sounds the same; one step: Edit › Undo takes it back. Linear mode is switched on."),
         tr ("Convert"), tr ("Cancel"), nullptr, juce::ModalCallbackFunction::create ([] (int result) {
             if (result != 1 || boundEngine == nullptr)
                 return;
@@ -163,6 +170,20 @@ static void convertToTrackOnly()
 }
 
 // --- settings ---------------------------------------------------------------------------------------------------------
+// SoundMentor's Linear mode (Modo Lineal) is the house default: a profile that has never carried the marker gets
+// the mode switched on once, and the marker is written with the options from then on (uiOptionsText below), so a
+// later off is the user's own choice and stays. Profiles that already chose (the marker is there) are untouched.
+static bool linearDefaultDone = false;
+
+void applyLinearDefault()
+{
+    if (linearDefaultDone)
+        return;
+    linearDefaultDone = true;
+    if (! trackonly::enabled())
+        trackonly::setEnabled (true);
+}
+
 bool readUiOption (const juce::String& key, bool on)
 {
     if (key == "wheelZones")
@@ -173,6 +194,8 @@ bool readUiOption (const juce::String& key, bool on)
         mididrop::setPlaylistDrop (on);
     else if (key == "trackOnly")
         trackonly::setEnabled (on);
+    else if (key == "linearDefault") // SoundMentor: the profile already carries the Linear-mode default marker
+        linearDefaultDone = on;
     else if (key == "headerWidthDrag") // round 190jq (issue #164)
         headerwidth::draggable = on;
     else if (key == "pointerClickButton") // round 190jq (issue #191): the switch's button, then the switch
@@ -463,6 +486,7 @@ juce::String uiOptionsText()
 {
     return "\nwheelZones=" + juce::String (wheelzones::enabled() ? 1 : 0) + "\ntempTools=" + juce::String (temptool::enabled() ? 1 : 0)
            + "\nmidiDrop=" + juce::String (mididrop::playlistDrop() ? 1 : 0) + "\ntrackOnly=" + juce::String (trackonly::enabled() ? 1 : 0)
+           + "\nlinearDefault=" + juce::String (linearDefaultDone ? 1 : 0) // SoundMentor: the Linear-mode default marker (applyLinearDefault)
            // round 190jq (the button before its switch: the loader reads them in this order)
            + "\nheaderWidthDrag=" + juce::String (headerwidth::draggable ? 1 : 0) + "\nheaderWidthExtra=" + juce::String (headerwidth::clampExtra (headerwidth::extra))
            + "\npointerClickButton=" + juce::String (pointerclick::buttonShown ? 1 : 0) + "\npointerClick=" + juce::String (pointerclick::on ? 1 : 0)

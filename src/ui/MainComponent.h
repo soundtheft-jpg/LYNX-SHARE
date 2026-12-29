@@ -739,6 +739,7 @@ private:
     bool runAction (const std::string& id);
     keys::Context focusContext() const;
     void loadKeyMap();
+    void applyModeKeyMap(); // SoundMentor's Linear mode: the "ableton" shortcut set while Track-only mode is on, the saved set otherwise
     keys::KeyMap keyMap;
     // On by default, as FL 2026 (OptionsTypingKbToPianoAction: Checked = True; measured round 168t2). While it is on, FL
     // too takes the plain letter keys for the piano: P / E / R played notes and K (next channel) did nothing.

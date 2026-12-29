@@ -30,6 +30,7 @@ namespace workflowextras
 // --- the settings: ui-options.txt keys and the Settings › LYNX extras switches ------------------------------------------
 // The main window's loader hands every key here first: true when it is one of these (and it was applied).
 bool readUiOption (const juce::String& key, bool on);
+void applyLinearDefault(); // SoundMentor: switch Linear mode on once for a profile that never carried its marker
 // The keys with a number (round 190jq: headerWidthExtra); true when it is one of them.
 bool readUiValue (const juce::String& key, const juce::String& value);
 // The lines the main window appends to ui-options.txt ("\nkey=1"...).
@@ -50,6 +51,7 @@ void addPlaylistMenuItems (const std::function<void (const char*, const juce::St
 // The engine the switches act on (the main window binds it once; the Track-only mode's offer to give each instrument a
 // track of its own edits the song).
 void bind (AudioEngine* engine);
+void offerTracksForEveryInstrumentOnOpen(); // SoundMentor: the Linear-mode offer when a project is opened
 
 // --- #191.5 Track-only mode (core/TrackOnly.h) --------------------------------------------------------------------------
 // Issue #246 (round 190oq): the Channel rack was opened; in Track-only mode the first time a hint says what it lists.

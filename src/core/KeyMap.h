@@ -171,11 +171,11 @@ constexpr int letterOfKeyCode (int code) noexcept
 // Issue #412 (round 190vq): Settings › General › "Shortcut set". FL Studio's keys are the default; "Live / Reaper style"
 // gives Ctrl+D to Duplicate in the Piano roll and the Playlist, as Ableton Live and REAPER do (Ctrl+B stays a second key for
 // it), and FL's Ctrl+D (Deselect) moves to Ctrl+Shift+A. Only the actions still at their defaults move: the user's own keys
-// stay on top of either set. Saved in keys-set.txt beside keys.json ("fl" / "liveReaper").
-enum class ShortcutSet : std::uint8_t { fl, liveReaper };
-const char* shortcutSetId (ShortcutSet set) noexcept; // "fl", "liveReaper"
+// stay on top of either set. Saved in keys-set.txt beside keys.json ("fl" / "liveReaper" / "ableton").
+enum class ShortcutSet : std::uint8_t { fl, liveReaper, ableton };
+const char* shortcutSetId (ShortcutSet set) noexcept; // "fl", "liveReaper", "ableton"
 ShortcutSet shortcutSetFromId (const std::string& id) noexcept; // FL's for anything else
-const char* shortcutSetName (ShortcutSet set) noexcept; // English, for the UI ("FL Studio", "Live / Reaper style")
+const char* shortcutSetName (ShortcutSet set) noexcept; // English, for the UI ("FL Studio", "Live / Reaper style", "Linear mode")
 
 class KeyMap
 {
