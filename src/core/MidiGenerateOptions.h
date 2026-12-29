@@ -10,6 +10,7 @@
 // [INFERRED] LYNX's reading where neither says (each one is "needs live check" in docs/analise/REA_rodada190fm-mt.md).
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -91,12 +92,32 @@ struct StacksOptions
     bool operator== (const StacksOptions&) const = default;
 };
 
-// LYNX addition beside Live's Max for Live "Euclidean" generator: one voice of core/NoteTools.h's euclideanHit().
+// One voice of the Euclidean generator (v4, matrix row 57: up to four voices; Live's own Euclidean is one voice).
+// Sentinel law — a field left at its default reads "use the EuclidOptions global of the same name":
+//   key < 0      -> EuclidOptions::pitch   (a key is 0..127, so -1 can only mean "global")
+//   steps <= 0   -> EuclidOptions::steps   (a step count is 1..32, so 0 can only mean "global")
+//   density < 0  -> EuclidOptions::density (a density is 0..steps, so -1 can only mean "global")
+//   rotation     -> ADDED to EuclidOptions::rotation (0 = the global rotation as it stands; a rotation has no
+//                   unused value to spare for a sentinel, so it is relative instead of absolute)
+// Velocity is not per voice: every voice plays EuclidOptions::velocity.
+struct EuclidVoice
+{
+    int key = -1;      // the key this voice's hits play
+    int steps = 0;     // steps per pattern of this voice
+    int density = -1;  // hits per pattern of this voice
+    int rotation = 0;  // added to the global rotation
+    bool operator== (const EuclidVoice&) const = default;
+};
+
+// LYNX addition beside Live's Max for Live "Euclidean" generator: core/NoteTools.h's euclideanHit(), one voice
+// while `voices` is empty (the original behaviour, bit for bit), up to four voices when it is not (v4, row 57).
 struct EuclidOptions
 {
     int steps = 16, density = 8, rotation = 0; // [SHOT] Steps 16, Density 8
     int division = 5;        // noteValueTicks() index: 1/16 [SHOT "1/16"]
     int pitch = 36, velocity = 100;
+    std::vector<EuclidVoice> voices; // empty = the single global voice above; at most maxVoices are played
+    static constexpr std::size_t maxVoices = 4;
     bool operator== (const EuclidOptions&) const = default;
 };
 

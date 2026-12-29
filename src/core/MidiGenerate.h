@@ -1,7 +1,8 @@
 #pragma once
 
 // Ableton Live 12's MIDI Tools generators (round 190fm, LIVE-FACTS §4) as LYNX additions beside FL's Piano roll tools:
-// Rhythm, Seed, Shape, Stacks and a one-voice Euclidean. Like Live's Generate, a generator writes new notes into a time
+// Rhythm, Seed, Shape, Stacks and a Euclidean (one voice, or up to four with EuclidOptions::voices — a LYNX extra past
+// Live's one voice, v4 matrix row 57). Like Live's Generate, a generator writes new notes into a time
 // range (the editor's time selection, else the whole pattern) and they replace the notes of that channel starting in
 // the range. Every random draw comes from `Context::seed`, so a preview and its Generate give the same notes; the
 // panel draws a new seed for each Generate press (Live: every press gives a new result).
@@ -103,8 +104,12 @@ std::string stackChordName (const StackChord& chord, const ScaleRef& scale, cons
 // Offset moves a chord's start by 1/16 steps keeping its end (never before the range or after its end). Velocity 100.
 Notes stacks (const StacksOptions& options, const Context& context, const ChordBank& bank);
 
-// --- Euclidean (LYNX, one voice) ---------------------------------------------------------------------------------
-// euclideanHit (steps, density, rotation) on every step of `division`, repeated over the range.
+// --- Euclidean (LYNX, one voice — or up to four) ------------------------------------------------------------------
+// euclideanHit (steps, density, rotation) on every step of `division`, repeated over the range. With no
+// EuclidOptions::voices the single voice is the global steps/density/rotation at `pitch`, exactly as before this
+// extension (bit for bit). With voices, each voice (at most EuclidOptions::maxVoices) runs its own
+// steps/density/rotation — the EuclidVoice sentinel law in MidiGenerateOptions.h — at its own key, over the same
+// step grid counted from the range's start; notes come out in time order, voices in declared order within a step.
 Notes euclid (const EuclidOptions& options, const Context& context);
 
 // --- the panel's call --------------------------------------------------------------------------------------------

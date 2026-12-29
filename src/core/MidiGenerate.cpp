@@ -642,12 +642,34 @@ Notes euclid (const EuclidOptions& o, const Context& c)
     Notes out;
     if (! validRange (c))
         return out;
-    const auto steps = std::clamp (o.steps, 1, 32);
     const auto stepTicks = noteValueTicks (o.division);
+    if (o.voices.empty())
+    {
+        // The original one-voice law, untouched: with no voices declared the output is bit for bit what it was.
+        const auto steps = std::clamp (o.steps, 1, 32);
+        std::int64_t i = 0;
+        for (auto t = c.from; t < c.to; t += stepTicks, ++i)
+            if (notetools::euclideanHit (steps, std::clamp (o.density, 0, steps), o.rotation, (int) (i % steps)))
+                emit (out, c, t, stepTicks, o.pitch, velocityOf (o.velocity));
+        return out;
+    }
+    // Up to four voices (EuclidVoice's sentinel law resolves each field against the globals); every voice counts
+    // its steps from the range's start on the same grid, so voices of different lengths phase against each other.
+    struct Voice { int key, steps, density, rotation; };
+    std::vector<Voice> voices;
+    for (const auto& v : o.voices)
+    {
+        if (voices.size() >= EuclidOptions::maxVoices)
+            break;
+        const auto steps = std::clamp (v.steps > 0 ? v.steps : o.steps, 1, 32);
+        voices.push_back ({ std::clamp (v.key >= 0 ? v.key : o.pitch, 0, 127), steps,
+                             std::clamp (v.density >= 0 ? v.density : o.density, 0, steps), o.rotation + v.rotation });
+    }
     std::int64_t i = 0;
     for (auto t = c.from; t < c.to; t += stepTicks, ++i)
-        if (notetools::euclideanHit (steps, std::clamp (o.density, 0, steps), o.rotation, (int) (i % steps)))
-            emit (out, c, t, stepTicks, o.pitch, velocityOf (o.velocity));
+        for (const auto& v : voices)
+            if (notetools::euclideanHit (v.steps, v.density, v.rotation, (int) (i % v.steps)))
+                emit (out, c, t, stepTicks, v.key, velocityOf (o.velocity));
     return out;
 }
 
@@ -750,6 +772,8 @@ std::string encode (const Settings& s)
     line ("euclid.division", i (u.division));
     line ("euclid.pitch", i (u.pitch));
     line ("euclid.velocity", i (u.velocity));
+    for (const auto& v : u.voices) // written only when set, so a project without voices encodes as it always did
+        line ("euclid.voice", i (v.key) + "," + i (v.steps) + "," + i (v.density) + "," + i (v.rotation));
     return o.str();
 }
 
@@ -757,6 +781,7 @@ Settings decode (const std::string& text)
 {
     Settings s;
     std::vector<StackChord> chords;
+    std::vector<EuclidVoice> voices;
     std::istringstream in (text);
     std::string row;
     while (std::getline (in, row))
@@ -852,7 +877,34 @@ Settings decode (const std::string& text)
         else if (key == "euclid.division") u.division = whole (0, noteValueCount - 1);
         else if (key == "euclid.pitch") u.pitch = whole (0, 127);
         else if (key == "euclid.velocity") u.velocity = whole (1, 127);
+        else if (key == "euclid.voice" && voices.size() < EuclidOptions::maxVoices)
+        {
+            // "key,steps,density,rotation" in EuclidVoice's sentinel terms (see MidiGenerateOptions.h)
+            long v[4] { -1, 0, -1, 0 };
+            int k = 0;
+            const char* p = value.c_str();
+            while (*p != 0 && k < 4)
+            {
+                char* end = nullptr;
+                const auto parsed = std::strtol (p, &end, 10);
+                if (end == p)
+                    break;
+                v[k++] = parsed;
+                p = *end == ',' ? end + 1 : end;
+            }
+            if (k == 4)
+            {
+                EuclidVoice voice;
+                voice.key = (int) std::clamp (v[0], -1L, 127L);
+                voice.steps = (int) std::clamp (v[1], 0L, 32L);
+                voice.density = (int) std::clamp (v[2], -1L, 32L);
+                voice.rotation = (int) std::clamp (v[3], -64L, 64L);
+                voices.push_back (voice);
+            }
+        }
     }
+    if (! voices.empty())
+        s.euclidOptions.voices = voices;
     if (! chords.empty())
         s.stacksOptions.sequence = std::move (chords);
     s.stacksOptions.selected = std::clamp (s.stacksOptions.selected, 0, (int) s.stacksOptions.sequence.size() - 1);
