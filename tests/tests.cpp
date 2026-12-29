@@ -18743,3 +18743,9 @@ TEST (fl_low_lifter_matches_fl_engine)
 #include "DamagedStates192dTests.inc" // round 192d: damaged plug-in states read without an overflow, as numbers or not at all
 #include "Issues192eTests.inc" // round 192e (issues #556, #551, #554, #552, #553, #547): reported issues for 0.1.36
 #include "VocalAlign192fTests.inc" // round 192f (issue #550, step A): a tight double is left alone, a loose one lines up, the render and the markers
+#include "TempoFollowerV4Tests.inc" // v4 (matriz fila 9): Tempo Follower en vivo por autocorrelación de onsets
+#include "TuningV4Tests.inc" // v4 (matriz filas 65-67): Tuning Systems .scl/.kbm y aplicación en hostpitch
+#include "MidiToolsV4Tests.inc" // v4 (matriz filas 45, 46, 63): transformaciones Glissando y LFO + MPE Control
+#include "GenerateV4Tests.inc" // v4 (matriz filas 57, 159): Euclidean de 4 voces y auto-tagging del Browser
+#include "FactoryContentV4Tests.inc" // v4 (matriz fila 211, P0/G4): kit de arranque SoundMentor y carpeta de plugins
+#include "CmdDV4Tests.inc" // v4: Cmd+D en la Playlist — cadena de resolución y operación (verificación Mac v3)
