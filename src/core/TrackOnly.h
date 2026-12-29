@@ -54,8 +54,17 @@ inline int follow (Song& song, std::size_t channelsBefore)
 {
     int made = 0;
     for (auto c = (int) channelsBefore; c < (int) song.channels.size(); ++c)
-        if (wantsTrack (song, c) && trackmodes::instrumentTracksOf (song, c).empty() && trackmodes::assignToNewInstrumentTrack (song, c) >= 0)
-            ++made;
+        if (wantsTrack (song, c) && trackmodes::instrumentTracksOf (song, c).empty())
+        {
+            const auto track = trackmodes::assignToNewInstrumentTrack (song, c);
+            if (track >= 0)
+            {
+                // a track born in Track-only mode owns its clips from the start (as convertProject leaves them):
+                // its pencil and double-click draw new clips and its copies are unique — the linear rules
+                song.playlistTracks[(std::size_t) track].ownClips = true;
+                ++made;
+            }
+        }
     return made;
 }
 

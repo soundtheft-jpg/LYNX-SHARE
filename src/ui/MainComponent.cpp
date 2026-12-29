@@ -1393,6 +1393,13 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
             return;
         openPianoRollAt (playlist.takeOpenedAtPatternTick());
     };
+    // SoundMentor's Linear mode: the Playlist's "+ Track" row and empty-space menu ask for a track
+    playlist.onInsertTrack = [this] (bool midi) {
+        if (midi)
+            insertMidiTrack();
+        else
+            insertAudioTrack();
+    };
     // FL 2026 (round 190so): a Picker pattern opens what "Edit patterns in" says, as a clip does; Alt changes nothing there.
     // PR #344's extra: always the Piano roll (core/PlaylistViewOptions.h › patternclipopen)
     picker.onOpenPattern = [this] (bool) {
@@ -4749,6 +4756,8 @@ bool MainComponent::runAction (const std::string& id)
     else if (is ("file.exportMidi")) exportMidiFile();
     else if (is ("tools.consolidateSelection")) consolidatePlaylistSelection (engine, playlist.getSelectedClips(), false);
     else if (is ("tools.consolidateSelectionSongStart")) consolidatePlaylistSelection (engine, playlist.getSelectedClips(), true);
+    else if (is ("tracks.insertMidi")) insertMidiTrack();   // SoundMentor's Linear mode (Cmd+Shift+T in its key set)
+    else if (is ("tracks.insertAudio")) insertAudioTrack(); // (Cmd+T)
     else if (is ("edit.undo")) flUndo();
     else if (is ("edit.undoBackwards")) flUndoBackwards();
     else if (is ("edit.redo")) undoRedo (true);
@@ -6537,8 +6546,22 @@ void MainComponent::refreshPanelButtons()
         panelButtons[(std::size_t) i].setToggleState (workspace.isPanelVisible ((Panel) i), juce::dontSendNotification);
 }
 
+void MainComponent::guardLinearRollTool()
+{
+    // SoundMentor's Linear mode (Mauricio's rule): a melodic track's Piano roll opens on the Draw tool, never on
+    // the drum sequencer's paint tool. A Drum Rack the user loaded on purpose keeps its editor exactly as it is.
+    if (! trackonly::active() || pianoRoll.currentTool() != EditTool::drumPaint)
+        return;
+    const auto channel = engine.getSelectedChannel();
+    const auto& song = engine.getSong();
+    if (channel >= 0 && channel < (int) song.channels.size() && rack::isDrumRack (song.channels[(std::size_t) channel]))
+        return;
+    pianoRoll.setTool (EditTool::pencil);
+}
+
 void MainComponent::openPianoRoll()
 {
+    guardLinearRollTool();
     showPanel (Panel::pianoRoll);
     pianoRoll.scrollToNotes();
 }
@@ -6553,6 +6576,7 @@ void MainComponent::openPianoRollAt (double patternTick)
         openPianoRoll();
         return;
     }
+    guardLinearRollTool();
     showPanel (Panel::pianoRoll);
     pianoRoll.scrollToNotes (false);
     pianoRoll.centreOnTick (patternTick, 0.0);
@@ -13062,6 +13086,34 @@ juce::String MainComponent::recoveryBoxForTest (const juce::File& backup, juce::
     }
     buttons.addArray ({ tr ("Open backup"), tr ("Open backup without third-party plugins"), tr ("Open backup folder"), tr ("Ignore") });
     return tr ("The last session ended unexpectedly. Open the newest backup it saved?\n{0}  ({1})", { backup.getFileName(), when });
+}
+
+void MainComponent::insertMidiTrack()
+{
+    // The Linear mode's Cmd+Shift+T: a new MIDI track with the house basic synth on it, ready to play (the
+    // reference workflow's track is born empty; ours is born with a sound — the Browser replaces it in one
+    // double-click). Track-only's follow() gives the channel its instrument track in the same step; no editor
+    // opens and the Channel rack stays hidden.
+    ChannelDef c;
+    c.instrument = InstrumentKind::synth;
+    if (const auto index = rack.addChannel (std::move (c), false); index >= 0)
+    {
+        engine.setSelectedChannel (index);
+        browser.grabKeyboardFocus(); // (the next move is choosing the instrument in the Browser)
+    }
+}
+
+void MainComponent::insertAudioTrack()
+{
+    // The Linear mode's Cmd+T: a new track for audio clips. The rows past the song's own tracks are empty paint,
+    // so the song grows one real track, named as an audio track; samples drop onto it as onto any track. (Direct
+    // recording onto the new track is Phase 2 of the mode.)
+    engine.editSong ([] (Song& s) {
+        PlaylistTrack t;
+        t.name = "Audio " + std::to_string ((int) s.playlistTracks.size() + 1);
+        s.playlistTracks.push_back (std::move (t));
+    });
+    playlist.repaint();
 }
 
 void MainComponent::newProject (bool askAlways)

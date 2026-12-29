@@ -4452,6 +4452,18 @@ void PlaylistComponent::paintBody (juce::Graphics& g)
 
     paintSpacers (g); // (issue #503: over the rows' lanes and the headers)
 
+    // SoundMentor's Linear mode: a "+ Track" row in the header column, under the last track (the inserts' door)
+    if (const auto row = addTrackRow(); ! row.isEmpty())
+    {
+        g.setColour (colour::bg3);
+        g.fillRect (row);
+        g.setColour (colour::textDisabled);
+        g.drawRect (row.reduced (3, 2).toFloat(), 1.0f);
+        g.setColour (colour::textSecondary);
+        g.setFont (font (type::title, true));
+        g.drawText (tr ("+ Track"), row, juce::Justification::centred, true);
+    }
+
     // the Simple workflow's drop lane (round 184a): the first empty row invites files. Round 190jj (BandLab): while the
     // drag's ghost is on it, the lane is an empty track row (the ghost and its tag are drawn later)
     if (const auto laneTrack = dropLaneTrack(); laneTrack >= 0 && dropLaneShown() && ! (dropLaneHot && ! dropGhost.empty() && dropGhost.front().track == laneTrack))
@@ -7819,6 +7831,17 @@ void PlaylistComponent::mouseDown (const juce::MouseEvent& e)
         return;
     if (pastePreviewMouseDown (e)) // round 190yv (B-Q2): the Simple layout's paste preview takes the press
         return;
+    // SoundMentor's Linear mode: the "+ Track" row under the last track's header offers the two inserts
+    if (e.mods.isLeftButtonDown() && addTrackRow().contains (e.getPosition()))
+    {
+        juce::PopupMenu menu;
+        menu.addItem (tr ("Insert MIDI track") + (shortcutText != nullptr ? shortcutText ("tracks.insertMidi") : juce::String()),
+                      [this] { if (onInsertTrack) onInsertTrack (true); });
+        menu.addItem (tr ("Insert audio track") + (shortcutText != nullptr ? shortcutText ("tracks.insertAudio") : juce::String()),
+                      [this] { if (onInsertTrack) onInsertTrack (false); });
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this));
+        return;
+    }
     // round 190so (#295): a press on a wide header meter's value resets it (Alt: every one); the rest of the column and FL's
     // strip keep their gestures
     if (wideMeters() && e.mods.isLeftButtonDown() && e.x < headerWidth && e.y >= tracksTop())
@@ -14613,6 +14636,15 @@ juce::PopupMenu PlaylistComponent::buildEmptyMenu (int mouseX)
     menu.addItem (theme::mnemonic (tr ("Paste here"), 'P') + (shortcutText != nullptr ? shortcutText ("playlist.paste") : juce::String()), canPasteClips(), false,
                   [this, at = snap (xToTick (mouseX), true)] { pasteClips (at); });
     menu.addItem (tr ("Select all") + (shortcutText != nullptr ? shortcutText ("playlist.selectAll") : juce::String()), [this] { selectAllWithTime(); });
+    // SoundMentor's Linear mode: the two inserts live on empty space too (Live's Create menu, on the right-click)
+    if (trackonly::active())
+    {
+        menu.addSeparator();
+        menu.addItem (tr ("Insert MIDI track") + (shortcutText != nullptr ? shortcutText ("tracks.insertMidi") : juce::String()),
+                      [this] { if (onInsertTrack) onInsertTrack (true); });
+        menu.addItem (tr ("Insert audio track") + (shortcutText != nullptr ? shortcutText ("tracks.insertAudio") : juce::String()),
+                      [this] { if (onInsertTrack) onInsertTrack (false); });
+    }
     return menu;
 }
 
@@ -16891,6 +16923,64 @@ void PlaylistComponent::previousView()
         showView (*before);
 }
 
+// SoundMentor's Linear mode: a new empty clip of an instrument track, placed at `at` — the same edit the pencil
+// makes on such a track (round 190ne, core/TrackClips.h), shared by the double-click on an empty lane and by
+// Insert MIDI clip. The track's channel is selected, so the Piano roll that opens is the clip's.
+int PlaylistComponent::createTrackClipAt (int track, std::int64_t at, std::int64_t length)
+{
+    const auto& song = engine.getSong();
+    if (track < 0 || track >= (int) song.playlistTracks.size() || ! trackclips::pencilMakesNewClip (song, track))
+        return -1;
+    if (length <= 0)
+        length = lastTrackClipLength > 0 ? lastTrackClipLength : song.barTicks();
+    at = juce::jmax<std::int64_t> (0, at);
+    Clip c;
+    engine.editSong ([&c, track, at, length] (Song& s) {
+        c.kind = ClipKind::pattern;
+        c.pattern = trackclips::newClip (s, track, length);
+        c.track = track;
+        c.start = at;
+        c.length = length;
+        s.playlist.push_back (c);
+        s.currentPattern = c.pattern;
+        s.mode = PlayMode::song; // someone arranging wants to hear the song
+    });
+    engine.setSelectedChannel (engine.getSong().playlistTracks[(std::size_t) track].channel); // its piano roll is the channel's
+    const auto index = (int) engine.getSong().playlist.size() - 1;
+    setSelection ({ index });
+    return index;
+}
+
+void PlaylistComponent::insertMidiClipOnSelectedTrack()
+{
+    const auto& song = engine.getSong();
+    if (currentTrack < 0 || currentTrack >= (int) song.playlistTracks.size() || ! trackclips::pencilMakesNewClip (song, currentTrack))
+        return;
+    // over the time selection when there is one (its length, at its start), else one bar at the playhead
+    auto at = (std::int64_t) std::llround (juce::jmax (0.0, engine.getTransport().positionTicks.load()));
+    std::int64_t length = 0;
+    if (song.hasLoop() && song.loopEnd > song.loopStart)
+    {
+        at = song.loopStart;
+        length = song.loopEnd - song.loopStart;
+    }
+    if (createTrackClipAt (currentTrack, at, length) >= 0 && onOpenTrackClipNotes)
+        onOpenTrackClipNotes (currentTrack);
+}
+
+juce::Rectangle<int> PlaylistComponent::addTrackRow() const
+{
+    if (! trackonly::active() || simpleHeaders)
+        return {};
+    const auto n = (int) engine.getSong().playlistTracks.size();
+    if (n >= numTracks())
+        return {};
+    const auto y = trackToY (n);
+    if (y < tracksTop() || y >= gridArea().getBottom())
+        return {};
+    return { 0, y, headerWidth, heightOf (n) };
+}
+
 bool PlaylistComponent::runAction (const std::string& id)
 {
     auto is = [&id] (const char* name) { return id == name; };
@@ -16923,6 +17013,10 @@ bool PlaylistComponent::runAction (const std::string& id)
         return true;
     }
     if (is ("playlist.duplicate")) { duplicateSelection (false); return true; }
+    // SoundMentor's Linear mode: Insert MIDI clip on the selected track, and rename it (the "ableton" shortcut
+    // set keys them Cmd+Shift+M / Cmd+R; outside the mode they have no default key)
+    if (is ("tracks.insertMidiClip")) { insertMidiClipOnSelectedTrack(); return true; }
+    if (is ("tracks.rename")) { if (currentTrack >= 0 && currentTrack < numTracks()) renameTrack (currentTrack); return true; }
     // FL 2026's Insert (shortcut list "Slice Clip at cursor position"; live check round 190tp, raw/g13 / g14): the clip under
     // the mouse is cut at the grid line nearest the mouse, one undo step, as a click of the Slice tool there
     if (is ("playlist.sliceAtMouse"))
@@ -18892,6 +18986,8 @@ void PlaylistComponent::mouseDoubleClick (const juce::MouseEvent& e)
 {
     if (laneAt (e.getPosition()).track >= 0) // round 177b: lanes handle their clicks in mouseDown
         return;
+    if (addTrackRow().contains (e.getPosition())) // SoundMentor's Linear mode: the "+ Track" row (its menu is mouseDown's)
+        return;
     // round 190jq: the header grip's double click (FL's width) and a pointer-click double click that placed a clip (it
     // does not open the clip as well) are done in mouseDown
     if (onHeaderGrip (e.getPosition()) || placedByDoubleClick || bandDoubleClick)
@@ -18975,7 +19071,26 @@ void PlaylistComponent::mouseDoubleClick (const juce::MouseEvent& e)
     const auto hit = gridArea().contains (e.getPosition()) ? clipAt (e.x, e.y, edge) : -1;
 
     if (hit < 0)
+    {
+        // SoundMentor's Linear mode: a double-click on an instrument track's empty lane makes the clip there and
+        // opens its Piano roll — the linear workflow's gesture (over the time selection when the click lands in
+        // it, else one bar at the click). Outside the mode an empty double-click stays FL's nothing.
+        if (trackonly::active() && gridArea().contains (e.getPosition()) && e.mods.isLeftButtonDown())
+        {
+            const auto& song = engine.getSong();
+            auto at = juce::jmax<std::int64_t> (0, snap (xToTick (e.x), ! e.mods.isAltDown()));
+            std::int64_t length = 0;
+            if (song.hasLoop() && song.loopEnd > song.loopStart && at >= song.loopStart && at < song.loopEnd)
+            {
+                at = song.loopStart;
+                length = song.loopEnd - song.loopStart;
+            }
+            const auto track = yToTrack (e.y);
+            if (createTrackClipAt (track, at, length) >= 0 && onOpenTrackClipNotes)
+                onOpenTrackClipNotes (track);
+        }
         return;
+    }
 
     // round 190st (#314): a double click on a flag removes its marker (Live, Logic; the end marker stays)
     if (flagDoubleClick (e, hit))

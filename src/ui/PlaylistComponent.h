@@ -292,6 +292,11 @@ public:
 
     // The key map's playlist.* actions (zoom presets, ripple editing). False for unknown ids.
     bool runAction (const std::string& id);
+    // SoundMentor's Linear mode: a new empty clip of an instrument track placed at `at` (the pencil's edit,
+    // core/TrackClips.h), selected; its index, or -1 when the track takes none. `length` <= 0: the last drawn
+    // length, else one bar.
+    int createTrackClipAt (int track, std::int64_t at, std::int64_t length);
+    void insertMidiClipOnSelectedTrack(); // Insert MIDI clip: over the time selection, else one bar at the playhead
     // FL's Playlist menu › Edit and › Select submenus (round 189e: the items of FL's shared EEMenu the Playlist enables,
     // in FL's order, FL 2026 shots f04 / f06), for the Playlist's options menu and its right-click menu.
     juce::PopupMenu editMenu();
@@ -787,6 +792,8 @@ public:
     std::function<void (ChannelDef channel, const juce::String& name, std::int64_t tick)> onSimpleSoundDropped;
     // round 190jc (design190ia SG-2): the round "+" under the Simple tracks (the New-track chooser, as "+ Add track")
     std::function<void()> onSimpleAddTrack;
+    // SoundMentor's Linear mode: the "+ Track" row and the empty-space menu ask for a track (true: MIDI, false: audio)
+    std::function<void (bool midi)> onInsertTrack;
     juce::Rectangle<int> simpleAddButtonForSnapshot() const { return simpleAddButton(); }
     int addRowForSnapshot() const { return dropLaneTrack(); }              // round 190uq: the row of the round "+"
     bool dropStripShownForSnapshot() const { return dropLaneShown(); }   // round 190uq: the "Drop a loop..." strip is drawn
@@ -1579,6 +1586,7 @@ private:
     static constexpr int linkedTwoRows = 34;
     void selectTrackChannel (int track); // the Simple workflow: a header click selects the track's channel
     int dropLaneTrack() const;          // the row the "drop files here" lane is drawn on, -1 none
+    juce::Rectangle<int> addTrackRow() const; // SoundMentor's Linear mode: the "+ Track" row under the last track's header (empty = not shown)
     int simpleClipChannel (int clip) const; // round 190uq: the channel a double-click on a clip opens (Simple, Track-only)
     bool dropLaneShown() const;         // round 190qu: its strip and "+" are drawn (an empty project, or always on)
     // a level drag on a Simple header: 1 volume, 2 pan (0 none)
