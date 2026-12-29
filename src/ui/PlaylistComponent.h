@@ -1283,6 +1283,7 @@ private:
     std::vector<int> sortClips (std::vector<int> placed = {}, bool changedTrack = false); // returns where the placed clips are now
     void askToMakeClipsUnique (std::vector<int> placed, std::vector<int> channels);
     void showClipMenu (int clip);
+    void showEmptyMenu (int mouseX); // SoundMentor (2026-12-28): the right-click menu on empty Playlist space
     void showRulerMenu (int x, int y = -1);
     void showFollowMenu();                                // right-click on Follow: "Continuous scrolling"
     juce::PopupMenu markerMenu (int index, int x); // FL's marker menu (round 190ri)
@@ -1386,6 +1387,7 @@ private:
     void normalizeClips (const std::vector<int>& targets, bool asGroup = false);
     juce::Component::SafePointer<juce::Component> clipGainBox; // (round 190xm: the open Clip gain box, for the checks)
     juce::PopupMenu buildClipMenu (int index, int mouseX);
+    juce::PopupMenu buildEmptyMenu (int mouseX); // SoundMentor (2026-12-28): Paste here / Select all, nothing else
     void addKeyFollowItems (juce::PopupMenu& menu, int index, const std::vector<int>& targets); // round 190ds
     void addGrooveItems (juce::PopupMenu& menu, int index, const std::vector<int>& targets); // round 190fm: Playlist clip grooves
 

@@ -8578,10 +8578,13 @@ void PlaylistComponent::mouseDown (const juce::MouseEvent& e)
         // on the clip menu icon (top left): the clip menu; anywhere else on a clip: delete, as in FL
         // (press and hold on empty space: Knife). Round 190rw (Q1): in the Clip-launch layout (Live 12: a right-click on
         // an Arrangement clip opens its context menu) and the Simple layout (BandLab: a region's context menu) the whole
-        // clip opens its menu (Delete is in it); FL's right-click delete stays in the Pattern layout. Issue #477 (round 190xm,
-        // LYNX extra plmouse::rightClickDeletesEverywhere, off by default): FL's delete in every layout, the menu on its icon
+        // clip opens its menu (Delete is in it). SoundMentor (2026-12-28, Mauricio's live test): the Pattern layout opens
+        // the menu too — Ableton's right-click, the way he works — except while the Eraser tool is active, where the
+        // right-click quick-erase stays as it was. Issue #477 (round 190xm, LYNX extra
+        // plmouse::rightClickDeletesEverywhere, off by default): FL's delete in every layout, the menu on its icon
         if (hit >= 0 && (clipMenuButton (hit).contains (e.getPosition())
-                         || (layoutstyle::current() != layoutstyle::Style::pattern && ! plmouse::rightClickDeletesEverywhere)))
+                         || (! plmouse::rightClickDeletesEverywhere
+                             && (layoutstyle::current() != layoutstyle::Style::pattern || tool != EditTool::eraser))))
         {
             showClipMenu (hit);
             return;
@@ -10579,6 +10582,14 @@ void PlaylistComponent::mouseUp (const juce::MouseEvent& e)
                 lastTrackClipLength = c.length;
         sortClips();
     }
+
+    // SoundMentor (2026-12-28): a plain right-click on empty Playlist space — released in place, nothing erased,
+    // not held long enough to become the temporary Knife — opens the empty-space menu (Paste here / Select all).
+    // Only the right button's press on empty space reaches Drag::erase with startedOnEmpty set (the Eraser tool's
+    // own press leaves it false), and with the Eraser tool active the right-click keeps FL's behaviour: no menu.
+    if (drag == Drag::erase && startedOnEmpty && ! erasedSomething && tools.getTool() != EditTool::eraser
+        && e.getDistanceFromDragStart() <= 3 && e.getLengthOfMousePress() < 350)
+        showEmptyMenu (e.getMouseDownX());
 
     rippleOriginals.clear();
     timeMoveOriginals.clear();
@@ -14586,6 +14597,25 @@ void PlaylistComponent::showClipMenu (int index)
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition());
 }
 
+// SoundMentor (2026-12-28, Mauricio's live test): a plain right-click on empty Playlist space opens this menu on the
+// release (see mouseUp) — Ableton's Paste / Select all where FL has only the erase sweep. Every item calls the same
+// operation as the Playlist's own menus; nothing is reimplemented here.
+void PlaylistComponent::showEmptyMenu (int mouseX)
+{
+    auto menu = buildEmptyMenu (mouseX);
+    if (menu.getNumItems() > 0)
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition());
+}
+
+juce::PopupMenu PlaylistComponent::buildEmptyMenu (int mouseX)
+{
+    juce::PopupMenu menu;
+    menu.addItem (theme::mnemonic (tr ("Paste here"), 'P') + (shortcutText != nullptr ? shortcutText ("playlist.paste") : juce::String()), canPasteClips(), false,
+                  [this, at = snap (xToTick (mouseX), true)] { pasteClips (at); });
+    menu.addItem (tr ("Select all") + (shortcutText != nullptr ? shortcutText ("playlist.selectAll") : juce::String()), [this] { selectAllWithTime(); });
+    return menu;
+}
+
 juce::Rectangle<int> PlaylistComponent::openClipMenuForDemo (int index)
 {
     if (index < 0 || index >= (int) engine.getSong().playlist.size())
@@ -15311,6 +15341,11 @@ juce::PopupMenu PlaylistComponent::buildClipMenu (int index, int mouseX)
         copySelection();
     });
     menu.addItem (theme::mnemonic (tr ("Paste here"), 'P') + (shortcutText != nullptr ? shortcutText ("playlist.paste") : juce::String()), canPasteClips(), false, [this, at = snap (xToTick (mouseX), true)] { pasteClips (at); });
+    // SoundMentor (2026-12-28): the Edit menu's Duplicate, here too — the right-click menu carries the full clipboard set
+    menu.addItem (theme::mnemonic (tr ("Duplicate"), 'u') + (shortcutText != nullptr ? shortcutText ("playlist.duplicate") : juce::String()), [this, targets] {
+        setSelection (targets);
+        duplicateSelection();
+    });
     menu.addItem (theme::mnemonic (many ? tr ("Delete selected") : tr ("Delete"), 'D') + (shortcutText != nullptr ? shortcutText ("playlist.delete") : juce::String()), [this, targets] {
         setSelection (targets);
         deleteSelection();
@@ -15854,6 +15889,11 @@ juce::PopupMenu PlaylistComponent::buildAudioClipMenu (int index, int mouseX)
         copySelection();
     });
     menu.addItem (theme::mnemonic (tr ("Paste here"), 'P') + (shortcutText != nullptr ? shortcutText ("playlist.paste") : juce::String()), canPasteClips(), false, [this, at = snap (xToTick (mouseX), true)] { pasteClips (at); });
+    // SoundMentor (2026-12-28): as in buildClipMenu — Duplicate completes the clipboard set (Delete is in FL's list above)
+    menu.addItem (theme::mnemonic (tr ("Duplicate"), 'u') + (shortcutText != nullptr ? shortcutText ("playlist.duplicate") : juce::String()), [this, targets] {
+        setSelection (targets);
+        duplicateSelection();
+    });
     return menu;
 }
 
