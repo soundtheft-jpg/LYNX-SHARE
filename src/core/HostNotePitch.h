@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdint>
 
+#include "core/Tuning.h"
+
 // Issue #63: a note's own fine pitch on a hosted plugin, as FL's wrapper sends it (docs/analise/REA_rodada188g.md §2).
 // Fruity Wrapper's voice (FruityWrapper_x64.dll 0x879a00) makes the note's pitch a float, (Final.Pitch + 6000) · 0.01,
 // i.e. key + fine pitch / 100, and hands it to the plugin's note on (the wrapper's VMT slot 0x108):
@@ -34,6 +36,12 @@ inline Sent of (int key, float cents, Format format = Format::vst3) noexcept
 {
     if (! std::isfinite (cents))
         cents = 0.0f;
+    // Tuning systems (rows 65-67): the current tuning's offset for this key joins the note's own fine pitch
+    // before the rounding law below runs, so a retuned note crosses a key boundary exactly as a note bent by
+    // hand does. The identity (the default, and after tuning::clearTuning()) is skipped on a cached flag, so
+    // an untuned project pays nothing and comes out bit for bit as before.
+    if (const auto& tuning = tuning::currentTuning(); ! tuning.isIdentity())
+        cents += (float) tuning.centsForNote (key);
     // (single precision, as FL: (Final.Pitch + 6000) · 0.01f with Final.Pitch in cents from C5)
     const auto pitch = ((float) (key - 60) * 100.0f + cents + 6000.0f) * 0.01f;
     // (Round: the default rounding mode, ties to even, as cvtsd2si; Trunc: towards zero)
