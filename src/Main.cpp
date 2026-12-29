@@ -9869,12 +9869,14 @@ public:
         // issue #252 (round 190oq; on by default as FL's Welcome window, rollup 0.1.31 step 6): the start page over the start-up project, never over the
         // first run's card, never when a file was given to open
         // issue #433 (round 190vu): never in a safe start
+        // reskin Pass 3 (the SoundMentor world): the lobby is the first screen now — the world, not the DAW,
+        // is what opens; the Start page lives one click inside it (its Projects door) and in File › Start page...
         if (lynx::startpage::showAtStart (lynx::startpage::enabled(), fileToOpen != juce::File(), action != StartAction::none,
                                           openTimeReport != juce::File() || lynx::platform::testMode())
             && ! lynx::startupguard::active())
         {
-            mainWindow->getContent().showStartPage();
-            startupTrace.mark ("after the window: start page shown");
+            mainWindow->getContent().showLobby();
+            startupTrace.mark ("after the window: lobby shown");
         }
     }
 

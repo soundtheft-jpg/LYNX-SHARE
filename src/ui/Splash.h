@@ -10,8 +10,9 @@
 #include "core/Instruments.h"
 #include "ui/Motion.h"
 
-// The start-up splash screen: the app icon (logo by w3teal) drops in with a bounce on a dark card, "LYNX" and the
-// version slide in, a thin accent bar fills while the app initialises, then it fades out. It is shown
+// The start-up splash screen: the SoundMentor mark drops in with a bounce on a dark card, "SOUND" and "MENTOR" slide
+// in, a thin accent bar fills while the app initialises, the mark opens in half with a puff of smoke (reskin Pass 3:
+// the approved intro ceremony), then it fades out. It is shown
 // only by the normal UI start (never in the command-line modes) and can be turned off, as can the
 // start-up sound, in Options (stored in %APPDATA%\LYNX\ui-options.txt).
 namespace lynx

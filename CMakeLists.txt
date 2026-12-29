@@ -927,6 +927,7 @@ if(LYNX_BUILD_APP)
         src/ui/ToolWindow.cpp
         src/ui/DeleteFade.cpp
         src/ui/StartPage.cpp
+        src/ui/Lobby.cpp
         src/ui/SpeechDialog.cpp
         src/ui/TempoTapper.cpp
         src/ui/TempoDetectionDialog.cpp
@@ -1113,6 +1114,19 @@ if(LYNX_BUILD_APP)
         # round 190sk (issues #332 / #333): an XDND drag source on its own connection, for the self-test of file drops
         target_sources(LYNX PRIVATE src/ui/XdndTestSourceX11.cpp)
     endif()
+
+    # SoundMentor brand assets (reskin Pass 3: the splash's mark, the lobby's world plate and its eight portal
+    # renders), converted from the approved views by scripts/make_soundmentor_assets.py (JUCE loads PNG/JPEG,
+    # not WebP; the mark keeps its alpha). All platforms: the splash and the lobby are not Linux-only.
+    juce_add_binary_data(SoundMentorAssets
+        HEADER_NAME SoundMentorAssets.h
+        NAMESPACE soundmentorassets
+        SOURCES resources/soundmentor/sm-mark.png resources/soundmentor/lobby-world.jpg
+                resources/soundmentor/portales/studio.jpg resources/soundmentor/portales/vocal.jpg
+                resources/soundmentor/portales/artwork.jpg resources/soundmentor/portales/branding.jpg
+                resources/soundmentor/portales/photoshoot.jpg resources/soundmentor/portales/weapons.jpg
+                resources/soundmentor/portales/filter.jpg resources/soundmentor/portales/marketing.jpg)
+    target_link_libraries(LYNX PRIVATE SoundMentorAssets)
 
     # the UI font on Linux and the BSDs (src/ui/Theme.cpp); Windows and macOS use their own and don't carry the files
     if(UNIX AND NOT APPLE)

@@ -10,6 +10,7 @@
 #include "ui/I18n.h"
 #include "ui/Motion.h" // (issue #520)
 #include "ui/PluginSkin.h"
+#include "ui/SoundMentorArt.h"
 #include "ui/Theme.h"
 #include "ui/WindowOwner.h"
 
@@ -117,7 +118,7 @@ std::shared_ptr<const SampleData> makeStartupSample()
 // --- the splash -----------------------------------------------------------------------------------
 
 SplashScreen::SplashScreen()
-    : logoMark (logoImage())   // the app icon by w3teal (512 px, src/ui/LogoData.h)
+    : logoMark (soundmentor::markImage())   // reskin Pass 3: the approved SoundMentor mark (ui/SoundMentorArt.h)
 {
     setOpaque (false);
     setSize (width, height);
@@ -300,18 +301,63 @@ void drawSplashFrame (juce::Graphics& g, const SplashFrame& frame)
         g.fillEllipse (restX - w / 2.0f, restBottom - 7.0f, w, 12.0f);
     }
 
-    // the logo: fades in, falls tilted, squashes a little on each touch and settles upright
+    // Reskin Pass 3 (the approved intro, vistas/intro-nuevo.html): once the mark has landed and the words are in,
+    // the mark opens in half like the homepage's ceremony: a puff of smoke (the intro view's grey-green fog plates)
+    // swells around it and lime light stands between the halves; the halves then rest open. On the splash's own
+    // clock, after everything else: if the engine is ready sooner, finish() fades the card as before — the ceremony
+    // never holds the start up. (The still card, t = 3, rests with the mark open and the smoke gone.)
+    const auto split = (float) easeOutCubic ((t - 1.50) / 0.45); // 0 until 1.50 s, fully open at 1.95 s
+    const auto puff = (float) std::sin (juce::MathConstants<double>::pi * clamp01 ((t - 1.45) / 0.75));
+    if (puff > 0.0f)
+    {
+        const auto cx = restX, cy = restBottom - markHeight * 0.52f;
+        const auto swell = (float) clamp01 ((t - 1.45) / 0.75);
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto r = (90.0f + 150.0f * swell) * (1.0f + 0.35f * (float) i);
+            juce::ColourGradient fog (juce::Colour (0xffbec8b4).withAlpha ((0.10f - 0.025f * (float) i) * puff), cx, cy,
+                                      juce::Colour (0xffbec8b4).withAlpha (0.0f), cx + r, cy, true);
+            g.setGradientFill (fog);
+            g.fillEllipse (cx - r, cy - r * 0.62f, 2.0f * r, 2.0f * r * 0.62f);
+        }
+    }
+    if (split > 0.0f)
+    {
+        const auto beamW = split * 0.34f * markWidth * 0.5f + 26.0f;
+        juce::ColourGradient beam (colour::accent.withAlpha (0.0f), restX - beamW, 0.0f,
+                                   colour::accent.withAlpha (0.0f), restX + beamW, 0.0f, false);
+        beam.addColour (0.5, colour::accent.withAlpha (0.30f * split));
+        g.setGradientFill (beam);
+        g.fillRect (restX - beamW, restBottom - markHeight - 12.0f, 2.0f * beamW, markHeight + 24.0f);
+    }
+
+    // the logo: fades in, falls tilted, squashes a little on each touch and settles upright; in the ceremony it
+    // opens in half instead (by then the drop has settled, so the halves are plain sub-rectangles of the mark)
     if (logoMark.isValid() && t > 0.0)
     {
-        const auto angle = juce::degreesToRadians ((float) (-26.0 * (1.0 - easeOutBack (t / 0.95))));
-        const auto squashY = 1.0f - 0.10f * impact, squashX = 1.0f + 0.06f * impact;
-        const auto transform = juce::AffineTransform::scale (markWidth / (float) logoMark.getWidth() * squashX,
-                                                             markHeight / (float) logoMark.getHeight() * squashY)
-                                   .translated (-markWidth * squashX / 2.0f, -markHeight * squashY)
-                                   .rotated (angle)
-                                   .translated (restX, restBottom - lift);
         g.setOpacity ((float) clamp01 (t / 0.18));
-        g.drawImageTransformed (logoMark, transform, false);
+        if (split <= 0.0f)
+        {
+            const auto angle = juce::degreesToRadians ((float) (-26.0 * (1.0 - easeOutBack (t / 0.95))));
+            const auto squashY = 1.0f - 0.10f * impact, squashX = 1.0f + 0.06f * impact;
+            const auto transform = juce::AffineTransform::scale (markWidth / (float) logoMark.getWidth() * squashX,
+                                                                 markHeight / (float) logoMark.getHeight() * squashY)
+                                       .translated (-markWidth * squashX / 2.0f, -markHeight * squashY)
+                                       .rotated (angle)
+                                       .translated (restX, restBottom - lift);
+            g.drawImageTransformed (logoMark, transform, false);
+        }
+        else
+        {
+            const auto gap = split * 0.34f * markWidth;
+            const auto destX = restX - markWidth / 2.0f, destY = restBottom - markHeight;
+            const auto srcW = logoMark.getWidth(), srcH = logoMark.getHeight(), halfSrc = srcW / 2;
+            g.drawImage (logoMark, juce::roundToInt (destX - gap / 2.0f), juce::roundToInt (destY),
+                         juce::roundToInt (markWidth / 2.0f), juce::roundToInt (markHeight), 0, 0, halfSrc, srcH, false);
+            g.drawImage (logoMark, juce::roundToInt (destX + markWidth / 2.0f + gap / 2.0f), juce::roundToInt (destY),
+                         juce::roundToInt (markWidth - markWidth / 2.0f), juce::roundToInt (markHeight),
+                         halfSrc, 0, srcW - halfSrc, srcH, false);
+        }
         g.setOpacity (1.0f);
     }
 
@@ -524,7 +570,7 @@ private:
             if (auto set = reinterpret_cast<SetContext> (reinterpret_cast<void*> (GetProcAddress (user32, "SetThreadDpiAwarenessContext"))))
                 set (reinterpret_cast<HANDLE> (static_cast<std::intptr_t> (-4))); // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
 
-        const auto logo = decodeLogoImage();
+        const auto logo = soundmentor::markImageDecoded();
 
         // centred in the main display's work area (JUCE's card: the primary display's user area)
         const auto monitor = MonitorFromPoint (POINT { 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
@@ -771,11 +817,11 @@ juce::Array<juce::File> writeSplashShots (const juce::File& folder)
     juce::Array<juce::File> written;
     folder.createDirectory();
     const auto fonts = makeSplashFonts();
-    const auto gpuLogo = decodeLogoImage();
+    const auto gpuLogo = soundmentor::markImageDecoded();
 #if JUCE_WINDOWS
     juce::lynxSoftwareImagesOnThisThread (true);
 #endif
-    const auto cpuLogo = decodeLogoImage();
+    const auto cpuLogo = soundmentor::markImageDecoded();
 #if JUCE_WINDOWS
     juce::lynxSoftwareImagesOnThisThread (false);
 #endif

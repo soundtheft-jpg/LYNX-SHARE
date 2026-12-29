@@ -21,6 +21,7 @@
 #include "ui/NewProjectDialog.h"
 #include "ui/StartFromPanel.h"
 #include "ui/StartPage.h"
+#include "ui/Lobby.h" // reskin Pass 3: the SoundMentor world's lobby
 #include "ui/LoopStarterWindow.h" // round 190zg-A: the Start page's task starters
 #include "ui/StemExtract.h"
 #include "ui/FileChoosers.h"
@@ -114,8 +115,8 @@ void MainComponent::showWelcomeCard (bool firstRun, bool reask)
                     updater::startAutomaticCheck();
             }
             safe->applyWelcomeChoice (choice);
-            if (reask && startpage::enabled()) // (round 191u c5: in place of the start page it came before)
-                safe->showStartPage();
+            if (reask && startpage::enabled()) // (round 191u c5: in place of the start page it came before; reskin Pass 3: the lobby, the world's door, stands where the page stood)
+                safe->showLobby();
             // round 190vg: the tour of the main windows, offered once after a first-run answer (not after Skip, nor with
             // "I'm new to making music": that one starts the first-song tour)
             if (firstRun && safe->persistent && choice != Choice::none && choice != Choice::newcomer)
@@ -185,7 +186,7 @@ void MainComponent::showWelcomeCard (bool firstRun, bool reask)
                 onboarding::keepSetup (safe->onboard);
                 safe->saveOnboarding();
                 if (startpage::enabled())
-                    safe->showStartPage();
+                    safe->showLobby(); // (reskin Pass 3: the lobby stands where the Start page stood)
                 else if (safe->isShowing())
                     safe->grabKeyboardFocus();
             });
@@ -433,6 +434,52 @@ bool MainComponent::isStartPageShowing() const
 void MainComponent::closeStartPage()
 {
     if (! isStartPageShowing())
+        return;
+    setupOverlay.reset();
+    if (isShowing())
+        grabKeyboardFocus();
+}
+
+// Reskin Pass 3 (the SoundMentor world): the lobby in the Start page's overlay slot — the first screen after
+// the splash. The Studio is the DAW behind it (closing the lobby is the whole action, as the Start page's
+// closeStartPage path); Projects swaps the lobby for today's Start page, so recent projects and templates
+// stay one click away. Never over the welcome card / setup wizard or another overlay (showStartPage's rule).
+void MainComponent::showLobby()
+{
+    if (setupOverlay != nullptr)
+        return;
+    auto safe = juce::Component::SafePointer<MainComponent> (this);
+    const auto leaveLobby = [safe] (std::function<void (MainComponent&)> then) {
+        juce::MessageManager::callAsync ([safe, then = std::move (then)] { // (the lobby's own click is still running)
+            if (safe == nullptr)
+                return;
+            if (safe->isLobbyShowing())
+                safe->setupOverlay.reset();
+            if (safe->isShowing())
+                safe->grabKeyboardFocus();
+            if (then)
+                then (*safe);
+        });
+    };
+    lobbyui::Host host;
+    host.enterStudio = [leaveLobby] { leaveLobby ({}); };
+    host.close = [leaveLobby] { leaveLobby ({}); };
+    host.openProjects = [leaveLobby] { leaveLobby ([] (MainComponent& m) { m.showStartPage(); }); };
+    setupOverlay = lobbyui::makeOverlay (std::move (host));
+    addAndMakeVisible (*setupOverlay);
+    setupOverlay->setBounds (getLocalBounds());
+    setupOverlay->toFront (true);
+    hostSetupOverlayNatively();
+}
+
+bool MainComponent::isLobbyShowing() const
+{
+    return setupOverlay != nullptr && setupOverlay->getComponentID() == "lobby.overlay";
+}
+
+void MainComponent::closeLobby()
+{
+    if (! isLobbyShowing())
         return;
     setupOverlay.reset();
     if (isShowing())

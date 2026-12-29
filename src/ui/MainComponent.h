@@ -373,6 +373,11 @@ public:
     void showStartPage();
     bool isStartPageShowing() const; // (issue #449, round 190xm: the Start page action closes it when it is up)
     void closeStartPage();
+    // Reskin Pass 3 (the SoundMentor world): the lobby over the window — the world's entrance hall, the first
+    // screen after the splash; The Studio enters the DAW, Projects opens the Start page above.
+    void showLobby();
+    bool isLobbyShowing() const;
+    void closeLobby();
     // issue #433 (round 190vu): what openStartupProject did at this start ("default project", "last project", "last project
     // gone", "default template", "template missing", "template unreadable", "safe start: the default project"; for checks)
     const juce::String& startupOutcomeForCheck() const noexcept { return startupOutcome; }
