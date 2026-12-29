@@ -11306,7 +11306,12 @@ bool MixerComponent::addEffectToSelected (EffectSlot slot, bool* cancelled)
     if (added && kept)
     {
         effects.setTrack (t);
-        effects.selectSlot ((int) engine.getSong().mixer[(std::size_t) t].effects.size() - 1);
+        const auto addedSlot = (int) engine.getSong().mixer[(std::size_t) t].effects.size() - 1;
+        effects.selectSlot (addedSlot);
+        // FL opens the new effect's window (round 171c): the drops on a strip and the F8 picker's adds call
+        // openSlotEditor after this one, but the Browser's and the quick-add palette's adds are this call only —
+        // without it the effect landed in the insert in silence and no editor ever opened.
+        openSlotEditor (t, addedSlot);
     }
 
     return added;
