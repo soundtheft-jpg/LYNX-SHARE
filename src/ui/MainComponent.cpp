@@ -238,6 +238,7 @@ extern bool (*lynxMenuShortcutHook) (const KeyPress& key); // (issue #533: cmake
 #include "core/HintMarkup.h"
 #include "core/SongStats.h"
 #include "core/TrackClips.h"
+#include "core/PluginDrop.h" // (SoundMentor's Linear mode: a Browser instrument onto the selected track)
 #include "core/TrackStates.h"
 #include "core/RackSelection190ta.h" // round 190ta: FL's Channel rack menu items on the selected channels
 #include "ui/LynxWindows.h"     // issue #232 stage 2 (round 190nz)
@@ -5316,6 +5317,31 @@ void MainComponent::connectBrowser (BrowserComponent& b)
     b.onAddInstrument = [this] (ChannelDef c) {
         if (PatcherWindows::takeInstrumentFromBrowser (c)) // a Patcher's Add plugin › Browse plugin database (round 162)
             return;
+        // SoundMentor's Linear mode: onto the selected instrument track when there is one — its generator is
+        // replaced in place and the loaded instrument's editor opens (the script's Nexus step); with none, a new
+        // channel and its own track. The Channel rack never opens in the mode.
+        if (trackonly::active())
+        {
+            const auto& song = engine.getSong();
+            const auto track = playlist.selectedTrack();
+            if (track >= 0 && track < (int) song.playlistTracks.size()
+                && song.playlistTracks[(std::size_t) track].mode == PlaylistTrackMode::instrument)
+            {
+                int channel = -1;
+                engine.editSong ([&channel, track, &c] (Song& s) {
+                    if (plugindrop::generatorOnTracks (s, c, { track }).error == plugindrop::Error::none)
+                        channel = s.playlistTracks[(std::size_t) track].channel;
+                });
+                if (channel >= 0)
+                {
+                    engine.setSelectedChannel (channel);
+                    rack.showEditor (channel);
+                    return;
+                }
+            }
+            rack.addChannel (std::move (c), true);
+            return;
+        }
         rack.addChannel (std::move (c), true);
         showPanel (Panel::channelRack);
     };
@@ -5324,7 +5350,7 @@ void MainComponent::connectBrowser (BrowserComponent& b)
             return;
         if (! mixer.addEffectToSelected (std::move (slot)))
             ui::notify ({ ui::Notice::Kind::problem, tr ("The selected insert has no free effect slot"), tr ("Remove an effect from it, or select another insert in the Mixer."), {}, {}, 0, "mixer.noFreeSlot" }); // (round 190qx: a notice)
-        else
+        else if (! trackonly::active()) // (Linear mode: the effect's editor opening is the feedback; the Mixer stays away)
             showPanel (Panel::mixer);
     };
     // round 190ke (owner decision D2): "LYNX content" in the Simple layout: a sound becomes an instrument track, a beat a
@@ -6559,6 +6585,34 @@ void MainComponent::guardLinearRollTool()
     pianoRoll.setTool (EditTool::pencil);
 }
 
+void MainComponent::followSelectionInLinearMode()
+{
+    // The Linear mode's editor follows the selection: with the Piano roll open, selecting a single clip of an
+    // instrument track retargets the roll to that clip (its pattern, its channel) — a click is enough, no
+    // double-click needed. The roll only follows when it is already open; selecting never opens windows.
+    if (! trackonly::active() || ! workspace.isPanelVisible (Panel::pianoRoll))
+        return;
+    const auto& chosen = playlist.getSelectedClips();
+    if (chosen.size() != 1)
+        return;
+    const auto& song = engine.getSong();
+    const auto index = chosen.front();
+    if (index < 0 || index >= (int) song.playlist.size())
+        return;
+    const auto& clip = song.playlist[(std::size_t) index];
+    if (clip.kind != ClipKind::pattern)
+        return;
+    const auto channel = trackonly::pianoRollChannelOf (song, index); // (the Playlist's own rule for the mode)
+    if (channel < 0)
+        return;
+    if (clip.pattern != song.currentPattern)
+        engine.editSong ([p = clip.pattern] (Song& s) { s.currentPattern = p; }, false);
+    if (channel != engine.getSelectedChannel())
+        engine.setSelectedChannel (channel);
+    guardLinearRollTool();
+    pianoRoll.scrollToNotes (false);
+}
+
 void MainComponent::openPianoRoll()
 {
     guardLinearRollTool();
@@ -7444,6 +7498,7 @@ void MainComponent::makeDetailView()
         if (detailView != nullptr && isClipLaunchWorkflow())
             if (const auto& chosen = playlist.getSelectedClips(); chosen.size() == 1)
                 detailView->showArrangementClip (chosen.front());
+        followSelectionInLinearMode(); // (SoundMentor's Linear mode: the open Piano roll follows the clip)
     };
 }
 

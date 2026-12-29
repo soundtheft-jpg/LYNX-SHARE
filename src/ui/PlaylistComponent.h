@@ -480,6 +480,7 @@ public:
     int pinnedBandForSnapshot() const { return pinnedBand(); }
     int pinnedRowsForSnapshot() const noexcept { return pinnedRows; }
     int trackAtYForSnapshot (int y) const { return yToTrack (y); }
+    int selectedTrack() const noexcept { return currentTrack; } // the header-selected track (SoundMentor's Linear mode acts on it)
     int trackYForSnapshot (int track) const { return trackToY (track); }
     int tracksTopForSnapshot() const { return tracksTop(); }
     void scrollTracksForCheck (int y) { scrollY = juce::jmax (0, y); updateScrollBars(); repaint(); } // (round 190vm, #410)

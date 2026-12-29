@@ -20,6 +20,7 @@
 #include "core/SlicexInstrument.h"
 
 #include "core/RackOps.h" // (round 190rs: newChannelInsert)
+#include "core/TrackOnly.h" // (SoundMentor's Linear mode: the Plugin database lists your plug-ins first)
 #include "core/UserFolders.h"
 #include "core/FolderWatcher.h" // (issue #440: the open folders, watched)
 #include "core/PluginDbFolder.h"
@@ -1407,7 +1408,14 @@ public:
                 unverifiedEntry (*installed, file, true);
             byLabel (*installed);
             addNewFolder (*installed, true);
-            for (auto* f : { &lynxGens, &flGens, &vfxGens, &jsfxGens, &installed })
+            // SoundMentor's Linear mode: your installed plug-ins first, the house devices after (the reference
+            // Browser's order); FL's folder order otherwise.
+            std::unique_ptr<Node>* const genOrder[] = { &lynxGens, &flGens, &vfxGens, &jsfxGens, &installed };
+            std::unique_ptr<Node>* const genOrderLinear[] = { &installed, &lynxGens, &flGens, &vfxGens, &jsfxGens };
+            std::unique_ptr<Node>* const* const genFolders = trackonly::active() ? genOrderLinear : genOrder;
+            for (int fi = 0; fi < 5; ++fi)
+            {
+                auto* f = genFolders[fi];
                 if (! (*f)->children.empty())
                 {
                     if (f == &installed)
@@ -1416,6 +1424,7 @@ public:
                         byLabel (**f);
                     gens->children.push_back (std::move (*f));
                 }
+            }
             root->children.push_back (std::move (gens));
         }
         // Effects
@@ -1446,7 +1455,12 @@ public:
                 unverifiedEntry (*installed, file, false);
             byLabel (*installed);
             addNewFolder (*installed, false);
-            for (auto* f : { &lynxFx, &flFx, &jsfxFx, &installed })
+            std::unique_ptr<Node>* const fxOrder[] = { &lynxFx, &flFx, &jsfxFx, &installed };
+            std::unique_ptr<Node>* const fxOrderLinear[] = { &installed, &lynxFx, &flFx, &jsfxFx };
+            std::unique_ptr<Node>* const* const fxFolders = trackonly::active() ? fxOrderLinear : fxOrder;
+            for (int fi = 0; fi < 4; ++fi)
+            {
+                auto* f = fxFolders[fi];
                 if (! (*f)->children.empty())
                 {
                     if (f == &installed)
@@ -1455,6 +1469,7 @@ public:
                         byLabel (**f);
                     fxs->children.push_back (std::move (*f));
                 }
+            }
             root->children.push_back (std::move (fxs));
         }
         // (the counts, dimmed after each folder)

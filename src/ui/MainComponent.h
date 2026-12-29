@@ -968,6 +968,7 @@ private:
     void insertMidiTrack();  // SoundMentor's Linear mode: a new MIDI track with the house basic synth (Cmd+Shift+T)
     void insertAudioTrack(); // SoundMentor's Linear mode: a new track for audio clips (Cmd+T)
     void guardLinearRollTool(); // Linear mode: a melodic track's Piano roll opens on Draw, never the drum paint tool
+    void followSelectionInLinearMode(); // Linear mode: the open Piano roll retargets to the single selected clip
     void startNewProject (Song song, const juce::File& file);
     static Song withClipLaunchStrips (Song song); // round 190oo (CS O-2)
     static bool isLynxNewProject (const Song& song); // round 190ye: File > New's own song, untouched (Clip-launch: Live's default set)
