@@ -727,6 +727,11 @@ std::vector<Action> makeActions()
         // "ableton" shortcut set keys them; the Playlist dispatches both)
         { "tracks.insertMidiClip", TR_NOOP ("Insert MIDI clip (on the selected track)"), Context::playlist, {} },
         { "tracks.rename", TR_NOOP ("Rename the selected track"), Context::playlist, {} },
+        { "tracks.group", TR_NOOP ("Group the selected tracks (with the track above)"), Context::playlist, {} },
+        // Live's Consolidate (core/StandIns.h freeze::planConsolidate): the selected clips of one track become one
+        // clip — pattern clips join their notes (no render), audio clips render as played and are replaced in
+        // place. No FL default key (FL's render-consolidate is tools.consolidateSelection); the Linear set's Cmd+J.
+        { "playlist.consolidateClips", TR_NOOP ("Consolidate the selected clips (one track, in place)"), Context::playlist, {} },
         // issue #424 (round 190xm, LYNX's own: FL has the gain handle's menu only): its Type in value... and Reset gain as actions
         // on the selected audio clips; no default keys
         { "playlist.clipGainSet", TR_NOOP ("Set clip gain... (the selected audio clips: type a value in dB)"), Context::playlist, {} },
@@ -1643,10 +1648,8 @@ static std::vector<Chord> abletonChords (std::size_t index, std::vector<Chord> o
         prepend (Chord { 'C', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+C: Capture MIDI
     else if (id == "pattern.clone")
         out = {}; // its Ctrl+Shift+C is Capture MIDI's key in this set
-    else if (id == "tools.consolidateSelection")
-        prepend (Chord { 'J', ctrl }); // Cmd+J: Consolidate (Ctrl+Alt+C still works)
-    else if (id == "options.multilink")
-        out = {}; // its Ctrl+J is Consolidate's key in this set
+    else if (id == "playlist.consolidateClips")
+        out = only (Chord { 'J', ctrl }); // Cmd+J: Consolidate in place (FL's render-consolidate keeps Ctrl+Alt+C)
     else if (id == "playlist.splitAtPlayhead")
         out = only (Chord { 'E', ctrl }); // Cmd+E: Split at the playhead / selection
     else if (id == "playlist.loopSwitch")
@@ -1685,6 +1688,8 @@ static std::vector<Chord> abletonChords (std::size_t index, std::vector<Chord> o
         out = only (Chord { 'M', (std::uint8_t) (ctrl | shift) }); // Cmd+Shift+M (the Playlist's context wins over Export MIDI)
     else if (id == "tracks.rename")
         out = only (Chord { 'R', ctrl }); // Cmd+R (the Playlist's context wins over Export WAV)
+    else if (id == "tracks.group")
+        out = only (Chord { 'G', ctrl }); // Cmd+G: group the selected tracks
     return out;
 }
 

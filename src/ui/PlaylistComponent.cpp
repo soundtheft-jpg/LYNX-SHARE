@@ -15048,12 +15048,13 @@ std::unique_ptr<juce::Component> makeSliceDialogForSnapshot (AudioEngine& engine
 
 namespace
 {
-// Round 190ff, the Clip-launch workflow only: the reference's group in its arrangement clip menu — Freeze Track, Bounce
-// Track in Place, Bounce to New Track [SHOT live190ei/shots/live-audioclip-context-menu.png] — and Consolidate (its
-// Ctrl+J, Edit menu) for the clip's track (core/StandIns.h lynx::freeze). Elsewhere nothing is added.
+// Round 190ff: the reference's group in its arrangement clip menu — Freeze Track, Bounce Track in Place, Bounce
+// to New Track [SHOT live190ei/shots/live-audioclip-context-menu.png] — and Consolidate (its Ctrl+J, Edit menu)
+// for the clip's track (core/StandIns.h lynx::freeze). Born in the Clip-launch workflow; SoundMentor's Linear
+// mode (Track-only) shows the same group — it is the mode's own vocabulary. Elsewhere nothing is added.
 void addLiveTrackItems (AudioEngine& engine, juce::PopupMenu& menu, int index, const std::vector<int>& targets, std::function<void()> changed)
 {
-    if (! EditorGlobals::get().clipLaunchWorkflow)
+    if (! EditorGlobals::get().clipLaunchWorkflow && ! trackonly::active())
         return;
     const auto& song = engine.getSong();
     if (index < 0 || index >= (int) song.playlist.size())
@@ -15926,18 +15927,6 @@ juce::PopupMenu PlaylistComponent::buildAudioClipMenu (int index, int mouseX)
         setSelection (targets);
         duplicateSelection();
     });
-    // SoundMentor's Linear mode: Consolidate on the clip's own menu (Cmd+J in the mode's key set): the selection
-    // renders to a new audio clip with its edits baked in (the Tools action does the work)
-    if (trackonly::active())
-    {
-        menu.addSeparator();
-        menu.addItem (tr ("Consolidate") + (shortcutText != nullptr ? shortcutText ("tools.consolidateSelection") : juce::String()),
-                      [this, targets] {
-                          setSelection (targets);
-                          if (onConsolidateSelection)
-                              onConsolidateSelection();
-                      });
-    }
     return menu;
 }
 
@@ -17029,6 +17018,31 @@ bool PlaylistComponent::runAction (const std::string& id)
     // set keys them Cmd+Shift+M / Cmd+R; outside the mode they have no default key)
     if (is ("tracks.insertMidiClip")) { insertMidiClipOnSelectedTrack(); return true; }
     if (is ("tracks.rename")) { if (currentTrack >= 0 && currentTrack < numTracks()) renameTrack (currentTrack); return true; }
+    if (is ("playlist.consolidateClips")) { if (! selection.empty()) consolidateClips (engine, selection); return true; }
+    if (is ("tracks.group"))
+    {
+        // the Linear mode's Cmd+G: the selected tracks group with the one above (the header menu's own edit)
+        auto tracks = sortedTrackSelection();
+        if (tracks.empty() && currentTrack > 0)
+            tracks = { currentTrack };
+        if (! tracks.empty())
+        {
+            const auto group = [tracks, live = liveStyle] (Song& s) {
+                for (const auto t : tracks)
+                    if (t > 0)
+                    {
+                        noteedit::groupWithAbove (s, t);
+                        if (live)
+                            arrange::makeGroupBus (s, t);
+                    }
+            };
+            if (liveStyle)
+                engine.editSongStructural (group);
+            else
+                engine.editSong (group);
+        }
+        return true;
+    }
     // FL 2026's Insert (shortcut list "Slice Clip at cursor position"; live check round 190tp, raw/g13 / g14): the clip under
     // the mouse is cut at the grid line nearest the mouse, one undo step, as a click of the Slice tool there
     if (is ("playlist.sliceAtMouse"))

@@ -1401,8 +1401,6 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         else
             insertAudioTrack();
     };
-    // SoundMentor's Linear mode: the audio clip menu's Consolidate runs the Tools action on the selection
-    playlist.onConsolidateSelection = [this] { runAction ("tools.consolidateSelection"); };
     // FL 2026 (round 190so): a Picker pattern opens what "Edit patterns in" says, as a clip does; Alt changes nothing there.
     // PR #344's extra: always the Piano roll (core/PlaylistViewOptions.h › patternclipopen)
     picker.onOpenPattern = [this] (bool) {
