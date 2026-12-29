@@ -5652,7 +5652,7 @@ juce::PopupMenu PianoRollComponent::moreMenu()
     menu.addSubMenu (tr ("Time markers"), markersMenu());
     menu.addSeparator();
     menu.addSectionHeader (tr ("Note operations (selection, or all notes)"));
-    menu.addItem (tr ("Chop to grid") + "\tCtrl+U", [this, grid] { runNamedOperation (undonames::Action::noteChop, [grid] (Pattern& p, const std::vector<int>& t) { return noteedit::chop (p, t, grid); }); });
+    menu.addItem (tr ("Chop to grid") + (trackonly::active() ? juce::String() : juce::String ("\tCtrl+U")), [this, grid] { runNamedOperation (undonames::Action::noteChop, [grid] (Pattern& p, const std::vector<int>& t) { return noteedit::chop (p, t, grid); }); });
     menu.addItem (tr ("Join touching notes") + keyText ("pianoRoll.glue"), [this] { runNamedOperation (undonames::Action::noteGlue, [] (Pattern& p, const std::vector<int>& t) { noteedit::join (p, t); return std::vector<int> {}; }); });
     menu.addItem (tr ("Make legato") + keyText ("pianoRoll.legato"), [this] { runNamedOperation (undonames::Action::noteLegato, [] (Pattern& p, const std::vector<int>& t) { noteedit::legato (p, t); return t; }); });
     menu.addItem (tr ("Shrink to grid") + keyText ("pianoRoll.shrinkToGrid"), [this, grid] { runOperation ([grid] (Pattern& p, const std::vector<int>& t) { noteedit::shrinkToGrid (p, t, grid); return t; }); });
@@ -5899,7 +5899,7 @@ juce::PopupMenu PianoRollComponent::toolsMenu()
     menu.addItem (tr ("Quick quantize 50% (halfway to the grid)") + keyText ("pianoRoll.quantizeHalf"), [this] { quantizeOperation (2); });
     tool (NoteTool::quantize, "pianoRoll.quantize");
     menu.addSeparator();
-    menu.addItem (tr ("Quick chop") + "\tCtrl+U", [this, grid] { runNamedOperation (undonames::Action::noteChop, [grid] (Pattern& p, const std::vector<int>& t) { return noteedit::chop (p, t, grid); }); });
+    menu.addItem (tr ("Quick chop") + (trackonly::active() ? juce::String() : juce::String ("\tCtrl+U")), [this, grid] { runNamedOperation (undonames::Action::noteChop, [grid] (Pattern& p, const std::vector<int>& t) { return noteedit::chop (p, t, grid); }); });
     tool (NoteTool::chop, "pianoRoll.chop");
     menu.addSeparator();
     menu.addItem ((flLabels ? trc ("@piano roll tools: Glue") : tr ("Glue notes")) + keyText ("pianoRoll.glue"), [this] { runNamedOperation (undonames::Action::noteGlue, [] (Pattern& p, const std::vector<int>& t) { noteedit::join (p, t); return std::vector<int> {}; }); });
@@ -7530,7 +7530,10 @@ bool PianoRollComponent::handleKey (const juce::KeyPress& key)
 
     // quick note operations: one undo step each, on the selection (or all notes). The quantize ones are key map
     // actions (pianoRoll.quickQuantize / quantizeStarts / quantizeHalf) so they can be reassigned.
-    if (cmd && ! shift && ! alt && letter == 'U') // (round 190rw: Ctrl+Shift+U is the key map's pianoRoll.liveQuantizeSettings)
+    // SoundMentor's Linear mode: Ctrl+U is Quantize there (the "ableton" shortcut set binds pianoRoll.quickQuantize
+    // to it), so FL's hardcoded Ctrl+U Chop steps aside and the key falls through to the key map; Chop keeps its
+    // menu items. Outside the mode nothing changes.
+    if (cmd && ! shift && ! alt && letter == 'U' && ! trackonly::active()) // (round 190rw: Ctrl+Shift+U is the key map's pianoRoll.liveQuantizeSettings)
     {
         runNamedOperation (undonames::Action::noteChop, [grid] (Pattern& p, const std::vector<int>& t) { return noteedit::chop (p, t, grid); });
         return true;

@@ -335,6 +335,7 @@ public:
 
     // For snapshots: the tool in use and the Note inspector of the selection.
     void setToolForSnapshot (EditTool tool) { tools.setTool (tool); }
+    void setTool (EditTool tool) { tools.setTool (tool); } // (SoundMentor's Linear mode opens a melodic track's roll on Draw, never on the drum paint tool)
     const ToolStrip& toolsForSnapshot() const noexcept { return tools; } // (round 190mp)
     juce::PopupMenu selectMenuForSnapshot() { return selectMenu(); }     // (round 190mp, DE-71)
     void setSelectionForSnapshot (const std::vector<int>& s) { setSelection (s); }
