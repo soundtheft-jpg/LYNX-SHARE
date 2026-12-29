@@ -1690,6 +1690,8 @@ static std::vector<Chord> abletonChords (std::size_t index, std::vector<Chord> o
         out = only (Chord { 'R', ctrl }); // Cmd+R (the Playlist's context wins over Export WAV)
     else if (id == "tracks.group")
         out = only (Chord { 'G', ctrl }); // Cmd+G: group the selected tracks
+    else if (id == "playlist.mergePatternClips")
+        out = {}; // its Ctrl+G groups the tracks in this set (merging clips keeps its menu item)
     return out;
 }
 
