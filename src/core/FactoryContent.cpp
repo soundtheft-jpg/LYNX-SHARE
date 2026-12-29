@@ -207,6 +207,84 @@ const std::vector<Item>& items()
             it.key = std::string (keyPrefix) + "chain/" + c.name;
             out.push_back (std::move (it));
         }
+        // SoundMentor Starter Kit (v4, matrix row 211 vs Live 12): a small curated first-session set, so the library
+        // never opens empty. It is a starter kit of presets — NOT parity with a sampled factory library — and every
+        // entry only re-points at a sound, groove or chain that already exists above: a sound keeps the index of the
+        // built-in sound it names (so soundlib::channelFor plays it), a beat keeps a genre / groove pair that
+        // loopstarter::builtinPresets (genre) really returns, a chain keeps the index of its factory chain (so
+        // applyChain applies it). An entry whose reference is not found is skipped, never invented.
+        {
+            const auto kitTag = "SoundMentor Starter Kit";
+            // sounds: { key id, shown name, the built-in sound it plays }
+            struct KitSound { const char* id; const char* name; const char* preset; };
+            static const KitSound kitSounds[] = {
+                { "reese-bass", "Starter Reese Bass", "Reese Bass" },     { "808-bass", "Starter 808 Bass", "808 Bass" },
+                { "simple-saw", "Starter Simple Saw", "Simple saw" },     { "supersaw", "Starter Supersaw", "Supersaw" },
+                { "tine-epiano", "Starter Tine E-Piano", "Tine E-Piano" }, { "pad", "Starter Pad", "Pad" },
+                { "warm-fm-pad", "Starter Warm FM Pad", "Warm FM Pad" },  { "pluck", "Starter Pluck", "Pluck" },
+                { "bell", "Starter Bell", "Bell" },                       { "noise-riser", "Starter Noise Riser", "Noise (risers)" },
+            };
+            for (const auto& ks : kitSounds)
+            {
+                const auto at = std::find_if (sounds.begin(), sounds.end(), [&ks] (const soundlib::Sound& s) { return s.name == ks.preset; });
+                if (at == sounds.end())
+                    continue;
+                Item it;
+                it.kind = Kind::sound;
+                it.index = (int) (at - sounds.begin());
+                it.name = ks.name;
+                it.folder = soundlib::categoryName (at->category);
+                it.detail = at->origin;
+                it.tags = soundTags (it.name, it.folder);
+                add (it.tags, kitTag);
+                it.key = std::string (keyPrefix) + "sound/starter-kit/" + ks.id;
+                out.push_back (std::move (it));
+            }
+            // beats: { genre id, the groove loopstarter::builtinPresets (genre) returns }
+            struct KitBeat { const char* genre; const char* preset; };
+            static const KitBeat kitBeats[] = {
+                { "boom bap", "LYNX boom 1" }, { "drill", "LYNX trap 2" }, { "edm", "LYNX four 1" }, { "hip hop", "LYNX boom 2" },
+                { "house", "LYNX four 2" },    { "lo-fi", "LYNX boom 1" }, { "techno", "LYNX four 3" }, { "trap", "LYNX trap 1" },
+            };
+            for (const auto& kb : kitBeats)
+            {
+                const auto* g = config.find (kb.genre);
+                if (g == nullptr)
+                    continue;
+                const auto presets = loopstarter::builtinPresets (kb.genre);
+                if (std::none_of (presets.begin(), presets.end(), [&kb] (const loopstarter::Preset& p) { return p.name == kb.preset; }))
+                    continue;
+                Item it;
+                it.kind = Kind::beat;
+                it.genre = kb.genre;
+                it.preset = kb.preset;
+                it.name = "Starter " + g->label + " Beat";
+                it.folder = g->label;
+                it.detail = std::to_string ((int) std::lround (g->defaultTempo)) + " BPM";
+                it.tags = beatTags (it.genre, g->label);
+                add (it.tags, kitTag);
+                it.key = std::string (keyPrefix) + "beat/starter-kit/" + it.genre + "/" + it.preset;
+                out.push_back (std::move (it));
+            }
+            // chains: the factory chain each entry applies, by name
+            static const char* kitChains[] = { "Clear Voice", "Tight Kit", "Sub Glue", "Soft Felt", "Canyon", "Old Tape", "Clean Shimmer" };
+            for (const auto* name : kitChains)
+            {
+                const auto at = std::find_if (chains.begin(), chains.end(), [&name] (const auto& c) { return std::string (c.name) == name; });
+                if (at == chains.end())
+                    continue;
+                Item it;
+                it.kind = Kind::chain;
+                it.index = (int) (at - chains.begin());
+                it.name = std::string ("Starter ") + at->name;
+                it.folder = at->category;
+                it.detail = at->description;
+                it.tags = chainTags (it.name, it.folder);
+                add (it.tags, kitTag);
+                it.key = std::string (keyPrefix) + "chain/starter-kit/" + at->name;
+                out.push_back (std::move (it));
+            }
+        }
         return out;
     }();
     return all;

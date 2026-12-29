@@ -160,6 +160,10 @@ juce::FileSearchPath standardPluginFolders()
             paths.add (juce::File (lynx::utf8text::toJuce (path.string())));
     }
    #endif
+    // SoundMentor's own plugin folder (~/SoundMentor/Plugins on every OS): where the SoundMentor Mentor plugin's
+    // installer drops the Mentor VST3/AU/CLAP on a user's machine, so the scanner finds it without the user adding
+    // a folder by hand. On this Linux machine the Mentor also lives in ~/.vst3 above (a symlink into its build).
+    paths.add (home().getChildFile ("SoundMentor/Plugins"));
     paths.add (settingsFolder().getChildFile ("Plugins"));
     return paths;
 }
