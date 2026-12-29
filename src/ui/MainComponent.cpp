@@ -13,6 +13,7 @@ namespace juce
 extern bool (*lynxMenuShortcutHook) (const KeyPress& key); // (issue #533: cmake/LynxPatchJuce.cmake fix 471, juce_PopupMenu.cpp)
 }
 #include "core/StartupGuard.h" // round 190vu (issue #433): the safe start
+#include "core/LinearMigration.h" // SoundMentor: the one-shot Linear-mode profile migration (v3)
 #include "core/SettingsTransfer.h" // round 190zb_b
 #include "core/ChangedDefaults.h" // round 190zb_b
 #include "ui/CacheViewUi.h" // round 190zb_b
@@ -546,7 +547,11 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
             safe->keyPanel.repaint();
             safe->setToolbarLayout (safe->toolbarLayout, false); // (round 190ss: the pinned actions' switch: their row in or out)
             if (workflowextras::trackOnlySwitchedOn()) // (issue #246: only when the mode comes on; the rack may be opened after)
+            {
                 safe->hidePanelForTrackOnly();
+                safe->applyStyleDefaultPanels (layoutstyle::Style::pattern); // (SoundMentor: the arrangement-first panels come with the mode)
+            }
+            safe->workspace.setLinearDefaultLayout (trackonly::active());
             safe->applyModeKeyMap(); // (SoundMentor's Linear mode: its shortcut set follows the mode)
         }
     };
@@ -598,8 +603,16 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     if (persistent)
     {
         engine.getRollingLog().setEnabled (true); // on by default, as in FL (Tools › Audio logger)
+        // SoundMentor (Linear mode v3): before anything reads the profile, the one-shot migration sets a
+        // pre-Linear profile's saved key map and saved workspaces aside (backed up in the settings folder)
+        // and switches Linear mode on, so the Linear defaults rule this start (core/LinearMigration.h).
+        if (const auto migration = linearmigration::run (PluginHost::settingsFolder().getFullPathName().toStdString()); migration.ran)
+            juce::Logger::writeToLog ("SoundMentor: the Linear-mode migration ran ("
+                                      + juce::String ((int) migration.backedUp.size()) + " files backed up, "
+                                      + juce::String ((int) migration.removed.size()) + " set aside)");
         loadUiSettings();
         workflowextras::applyLinearDefault(); // SoundMentor: Linear mode on by default (a profile's own off stays)
+        workspace.setLinearDefaultLayout (trackonly::enabled() && startStyle.style == layoutstyle::Style::pattern); // (the arrangement-first default desktop)
         autolookui::load(); // issue #239 (round 190od): the user's automatic colour / icon rules
         loadOnboarding(); // round 190np: the welcome card's answer, the Next-3 ticks, the tips seen
         onboardingOn = true;
@@ -618,8 +631,11 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         });
         if (std::exchange (showExtendedHintAfterLoad, false)) // round 190mr (DF-49)
             showExtendedHint (true);
-        // the start-up song follows Options › Mixer too (round 163) and the automatic crossfades of new projects (166e)
-        engine.setSong (withClipLaunchStrips (makeNewProject()));
+        // the start-up song follows Options › Mixer too (round 163) and the automatic crossfades of new projects (166e);
+        // SoundMentor's Linear mode starts on its own template instead (named instrument tracks, Song mode)
+        engine.setSong (withClipLaunchStrips (trackonly::enabled() && startStyle.style == layoutstyle::Style::pattern
+                                                  ? trackonly::linearTemplate()
+                                                  : makeNewProject()));
         skin::onStyleSettingsChanged = [safe = juce::Component::SafePointer<MainComponent> (this)] { // an editor's own style was picked
             if (safe != nullptr) safe->saveUiSettings();
         };
@@ -726,6 +742,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     // or the scale draw it again); the toolbar's paint then only copies them
     paletteButton.setBufferedToImage (true);
     layoutSwitchButton.setBufferedToImage (true);
+    worldButton.setBufferedToImage (true);
     {
         // (pictures without transparency: paint()'s own pixels under them drawn in once; a frame then copies them)
         const auto backdrop = [this] (juce::Graphics& g) {
@@ -734,6 +751,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         };
         paletteButton.setBackdrop (backdrop);
         layoutSwitchButton.setBackdrop (backdrop);
+        worldButton.setBackdrop (backdrop);
     }
     paletteButton.setFlat (true);
     paletteButton.setWantsKeyboardFocus (false);
@@ -747,6 +765,14 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     layoutSwitchButton.setMouseClickGrabsKeyboardFocus (false);
     layoutSwitchButton.setComponentID ("toolbar.layoutSwitch");
     addChildComponent (layoutSwitchButton);
+    // SoundMentor: THE WORLD, the Studio's door back to the lobby — in and out by button, in every room
+    worldButton.setTooltip (tr ("The World: back to SoundMentor's lobby — every room of the world, one click (the Studio stays open underneath)"));
+    worldButton.onClick = [this] { showLobby(); };
+    worldButton.setFlat (true);
+    worldButton.setWantsKeyboardFocus (false);
+    worldButton.setMouseClickGrabsKeyboardFocus (false);
+    worldButton.setComponentID ("toolbar.world");
+    addChildComponent (worldButton);
     rack.onGeneratorAdded = [this] { noteTipSignal ("addSynth"); }; // round 191u (f1)
     audioEditorButton.setTooltip (tr ("Open audio editor / New audio editor"));
     audioEditorButton.onClick = [this] { openMasterAudioEditor (false); };
@@ -2785,6 +2811,7 @@ void MainComponent::resized()
         titleArea = {};
         paletteButton.setVisible (false);
         layoutSwitchButton.setVisible (false);
+        worldButton.setVisible (false);
         placeHintBar (row.withTrimmedLeft (menu.getWidth() + 12).withWidth (juce::jmin (900, row.getWidth() - menu.getWidth() - 12)).reduced (0, 1));
         fixedToolbarArea = bar;
     }
@@ -2796,6 +2823,7 @@ void MainComponent::resized()
         put (menuBar, menu);
         titleArea = column.withY (row1).withHeight (h).withTrimmedLeft (menu.getWidth() + 12).withTrimmedRight (4);
         const auto switchUp = placeLayoutSwitch (titleArea, 0); // round 191u (c3): beside the menus when they leave room
+        const auto worldUp = placeWorldButton (titleArea, 0); // SoundMentor: THE WORLD beside it — the way back to the lobby
         if (titleArea.getWidth() < 60)
             titleArea = {};
         // round 190on (P2): the command palette's magnifier at the hint bar's right end (FL's help line: "Point at
@@ -2804,6 +2832,8 @@ void MainComponent::resized()
         placePaletteButton (hintRow, true, 240, 150); // (round 191u: the hint keeps FL's 240 px beside the field)
         if (! switchUp) // (else left of the Search field, the hint keeping FL's 240 px: its name, or its icon alone)
             placeLayoutSwitch (hintRow, 240, true, true);
+        if (! worldUp) // (else at the hint row's right end, beside the Search field)
+            placeWorldButton (hintRow, 240, true, true);
         placeHintBar (hintRow);
         fixedToolbarArea = juce::Rectangle<int> (column.getX() - 4, 0, column.getWidth() + 8, toolbarHeight - pinRowHeight);
     }
@@ -6887,7 +6917,18 @@ void MainComponent::setSimpleLargeControls (bool on)
 void MainComponent::applyStyleDefaultPanels (layoutstyle::Style style)
 {
     using layoutstyle::Style;
-    if (style == Style::clipLaunch)
+    if (style == Style::pattern && trackonly::active())
+    {
+        // SoundMentor's Linear mode: the arrangement-first desktop — the Playlist and the Piano Roll under
+        // it are the face of the Studio; the Channel Rack and the Mixer stay out of the face (F6 / F9
+        // bring them back). The panels' places come from the Linear default layout (Workspace's flag).
+        workspace.show (Panel::browser);
+        workspace.show (Panel::playlist);
+        workspace.show (Panel::pianoRoll);
+        workspace.hide (Panel::channelRack);
+        workspace.hide (Panel::mixer);
+    }
+    else if (style == Style::clipLaunch)
     {
         workspace.hide (Panel::channelRack);
         workspace.show (Panel::playlist);
@@ -6959,6 +7000,7 @@ void MainComponent::setLayoutStyle (layoutstyle::Style style, bool swapLayout)
         return s == Style::pattern || (s == Style::clipLaunch && clipGridView != nullptr) || (s == Style::simple && simpleWorkflow != nullptr);
     };
     engine.setLiveAutomationOverride (style == Style::clipLaunch); // (round 190oa, DL-58: Live's Re-Enable Automation)
+    workspace.setLinearDefaultLayout (style == Style::pattern && trackonly::enabled()); // (SoundMentor's Linear mode: the untouched default is the arrangement-first desktop)
     // round 190rs (owner D-4): the Pattern layout uses FL's Ctrl+N (Save new version), the others LYNX's (New project)
     if (keyMap.flFileKeys() != (style == Style::pattern))
     {
@@ -15425,6 +15467,33 @@ bool MainComponent::placeLayoutSwitch (juce::Rectangle<int>& row, int keep, bool
     return true;
 }
 
+bool MainComponent::placeWorldButton (juce::Rectangle<int>& row, int keep, bool iconOnly, bool atRight)
+{
+    // SoundMentor: THE WORLD sits beside the layout switch, with its name on it (a door you can read);
+    // only a row too narrow for the name leaves the button out (the File menu's "The World..." stays).
+    const auto hide = [this] {
+        worldButton.setVisible (false);
+        return false;
+    };
+    const auto side = juce::jmin (row.getHeight(), 24);
+    const auto text = tr ("THE WORLD");
+    worldButton.setText (text);
+    auto width = juce::jmin (memoIdealWidth (worldPlaceMemo, worldButton, text, side), 130);
+    if (row.getWidth() < width + keep && iconOnly)
+    {
+        worldButton.setText ({});
+        width = side;
+    }
+    if (row.getWidth() < width + keep)
+        return hide();
+    const auto r = atRight ? row.removeFromRight (width) : row.removeFromLeft (width);
+    worldButton.setBounds (r.withSizeKeepingCentre (width, side));
+    atRight ? row.removeFromRight (6) : row.removeFromLeft (8);
+    worldButton.setVisible (true);
+    worldButton.repaint(); // (as the layout switch's)
+    return true;
+}
+
 // round 191u (perf): the Search field's and the layout switch's pictures hold what paint() draws under them (the band, the
 // wells, the hint well): one number of everything that can change there without placing them again, checked each paint
 void MainComponent::refreshButtonBackdrops()
@@ -15439,7 +15508,7 @@ void MainComponent::refreshButtonBackdrops()
     if (key == buttonBackdropKey)
         return;
     buttonBackdropKey = key;
-    for (auto* b : { &paletteButton, &layoutSwitchButton })
+    for (auto* b : { &paletteButton, &layoutSwitchButton, &worldButton })
         if (auto* picture = b->getCachedComponentImage())
             picture->invalidateAll(); // (this frame paints them after paint(): drawn again now)
 }
@@ -16008,6 +16077,8 @@ juce::PopupMenu MainComponent::buildBarMenu (int barIndex, const juce::String&)
         }
         // issue #252 (round 190oq, LYNX extra): the recent projects and templates on one page
         menu.addItem (tr ("Start page...") + shortcutText ("view.startPage"), [this] { showStartPage(); }); // (#449: its key)
+        // SoundMentor: the same door as the toolbar's THE WORLD button — back to the lobby of rooms
+        menu.addItem (tr ("The World..."), [this] { showLobby(); });
         if (engine.pluginsOff())
             menu.addItem (tr ("Switch plugins back on..."), [this] { showPluginsOff(); });
         menu.addSeparator();

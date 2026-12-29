@@ -1798,7 +1798,8 @@ void Workspace::resized()
 
     if (! layoutReady)
     {
-        layout = workspace::Layout::makeDefault (getWidth(), getHeight());
+        layout = linearDefaultLayout ? workspace::Layout::makeLinearDefault (getWidth(), getHeight())
+                                     : workspace::Layout::makeDefault (getWidth(), getHeight());
 
         bool restored = false;
 
@@ -1821,7 +1822,10 @@ void Workspace::resized()
 
     if (pristine)
     {
-        layout.relayoutDefault (getWidth(), getHeight());
+        if (linearDefaultLayout)
+            layout.relayoutLinearDefault (getWidth(), getHeight());
+        else
+            layout.relayoutDefault (getWidth(), getHeight());
         applyLayout();
 
         if (onDefaultLayout)
@@ -1930,7 +1934,8 @@ void Workspace::mouseDown (const juce::MouseEvent& e)
 
 void Workspace::resetLayout()
 {
-    layout = workspace::Layout::makeDefault (juce::jmax (1, getWidth()), juce::jmax (1, getHeight()));
+    layout = linearDefaultLayout ? workspace::Layout::makeLinearDefault (juce::jmax (1, getWidth()), juce::jmax (1, getHeight()))
+                                 : workspace::Layout::makeDefault (juce::jmax (1, getWidth()), juce::jmax (1, getHeight()));
     layoutReady = true;
     pristine = true;
     restoredState.clear();

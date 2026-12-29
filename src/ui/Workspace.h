@@ -73,6 +73,10 @@ public:
 
     // Layouts
     void resetLayout();
+    // SoundMentor's Linear mode: the untouched default layout is the arrangement-first one
+    // (core's Layout::makeLinearDefault) instead of FL's; set by the main window while the mode is on.
+    void setLinearDefaultLayout (bool on) noexcept { linearDefaultLayout = on; }
+    bool isLinearDefaultLayout() const noexcept { return linearDefaultLayout; }
     int bringBackOffscreen();
     juce::String getLayoutText() const;
     bool applyLayoutText (const juce::String& text); // false if unreadable
@@ -199,6 +203,7 @@ private:
 
     workspace::Layout layout;
     bool layoutReady = false, persistent = false;
+    bool linearDefaultLayout = false; // (SoundMentor's Linear mode: see setLinearDefaultLayout)
     bool browserAutoHide = false, browserRolled = false; // round 190mv (DF-107)
     bool browserCanRoll() const;
     void placeBrowserRoll();

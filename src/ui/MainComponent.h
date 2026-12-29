@@ -688,6 +688,9 @@ public:
     juce::String layoutSwitchForCheck() const;
     juce::PopupMenu layoutSwitchMenuForCheck() { return layoutSwitchMenu(); }
     juce::Rectangle<int> layoutSwitchBoundsForCheck() const { return layoutSwitchButton.getBounds(); }
+    // SoundMentor (Linear v3): THE WORLD button of the Studio's toolbar, for the checks
+    bool worldButtonShownForCheck() const { return worldButton.isVisible() && ! worldButton.getBounds().isEmpty(); }
+    void pressWorldButtonForCheck() { if (worldButton.onClick) worldButton.onClick(); }
     void closeActionSearchForSnapshot() { actionSearch = nullptr; } // (the box goes at once, not on the next message)
 private:
     std::unique_ptr<ActionSearchOverlay> actionSearch;
@@ -1216,18 +1219,22 @@ private:
         int height = -1, width = 0;
         float fontHeight = -1.0f;
     };
-    IdealWidthMemo searchWidthMemo, switchWidthMemo, searchPlaceMemo, switchPlaceMemo;
+    IdealWidthMemo searchWidthMemo, switchWidthMemo, searchPlaceMemo, switchPlaceMemo, worldPlaceMemo;
     static int memoIdealWidth (IdealWidthMemo& memo, const IconButton& button, const juce::String& text, int height); // (`text`: the one just set)
     void placePaletteButton (juce::Rectangle<int>& row, bool atRight = false, int fieldKeep = 150, int iconKeep = 40);
     // round 191u (round 3, item c3; extra toolbar.layoutSwitch): "<icon> Pattern" right of the menus; a click: the three
     // layouts and Work like. placeLayoutSwitch takes its width from the row's left (keeping `keep` px), or hides it.
     BackdropIconButton layoutSwitchButton { "layoutSwitch", Icon::panelMenu };
+    // SoundMentor: THE WORLD — the Studio's way back to the lobby (the world of rooms), always on the
+    // toolbar beside the layout switch; the owner's rule is a button in and a button out of every room.
+    BackdropIconButton worldButton { "world", Icon::globe };
     // round 191u (perf): the two buttons above draw paint()'s pixels under them into their pictures (BackdropIconButton);
     // paint() redraws those pictures when the colours or the band change (a new layout places them again, which does too)
     bool paintingBackdrop = false;
     std::uint64_t buttonBackdropKey = 0;
     void refreshButtonBackdrops();
     bool placeLayoutSwitch (juce::Rectangle<int>& row, int keep = 60, bool iconOnly = false, bool atRight = false);
+    bool placeWorldButton (juce::Rectangle<int>& row, int keep = 60, bool iconOnly = false, bool atRight = false); // (as placeLayoutSwitch)
     void showLayoutSwitchMenu();
     juce::PopupMenu layoutSwitchMenu();
     void openMasterAudioEditor (bool newOne);

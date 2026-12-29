@@ -1137,6 +1137,9 @@ public:
     // round 190iz: a collection's items (STARRED tab, Live's Collections) and Live's plugin categories as lists
     static std::vector<std::unique_ptr<Node>> collectionNodes (BrowserComponent& browser, int collection);
     static std::vector<std::unique_ptr<Node>> livePluginNodes (BrowserComponent& browser, browserplaces::Category category);
+    // SoundMentor's Linear mode: fold a plug-in's formats (VST3 / AudioUnit / CLAP...) into one row — the
+    // formats join the row's detail, and the row loads the preferred format (VST3, then AudioUnit, then CLAP)
+    static void groupPluginFormats (std::vector<std::unique_ptr<Node>>& nodes);
 
     // tree mode: the given top-level nodes
     void setTopLevel (std::vector<std::unique_ptr<Node>> nodes)
@@ -1406,6 +1409,8 @@ public:
             for (auto& [path, n] : mine) sortFolder (*n);
             for (const auto& file : unverifiedFiles) // (round 191k-B)
                 unverifiedEntry (*installed, file, true);
+            if (trackonly::active()) // (SoundMentor's Linear mode: one row per plug-in, its formats as the detail)
+                groupPluginFormats (installed->children);
             byLabel (*installed);
             addNewFolder (*installed, true);
             // SoundMentor's Linear mode: your installed plug-ins first, the house devices after (the reference
@@ -1453,6 +1458,8 @@ public:
             for (auto& [path, n] : mine) sortFolder (*n);
             for (const auto& file : unverifiedFiles) // (round 191k-B)
                 unverifiedEntry (*installed, file, false);
+            if (trackonly::active()) // (SoundMentor's Linear mode: one row per plug-in, its formats as the detail)
+                groupPluginFormats (installed->children);
             byLabel (*installed);
             addNewFolder (*installed, false);
             std::unique_ptr<Node>* const fxOrder[] = { &lynxFx, &flFx, &jsfxFx, &installed };
@@ -6265,6 +6272,80 @@ std::vector<std::unique_ptr<BrowserComponent::FileTree::Node>> BrowserComponent:
     return out;
 }
 
+void BrowserComponent::FileTree::groupPluginFormats (std::vector<std::unique_ptr<Node>>& nodes)
+{
+    // a hosted plug-in's detail is "Maker · Format" (ui/QuickPick): the same plug-in in several formats
+    // shares its label and its maker, so those rows fold into the first one; built-in devices (their
+    // detail names no format) and the scan's unverified files keep their own rows
+    const auto separator = juce::String::fromUTF8 (" \xc2\xb7 "); // (" · ", as QuickPick writes it)
+    auto formatRank = [] (const juce::String& format) {
+        if (format == "VST3") return 0;
+        if (format == "AudioUnit") return 1;
+        if (format == "CLAP") return 2;
+        if (format == "VST") return 3;
+        if (format == "LV2") return 4;
+        return -1; // (not a hosted format: the row does not fold)
+    };
+    struct Group
+    {
+        std::size_t kept;
+        juce::String maker;
+        std::vector<juce::String> formats; // in preference order
+        int keptRank = 0;                  // the format rank the kept row currently loads
+    };
+    std::vector<Group> groups;
+    std::vector<std::unique_ptr<Node>> out;
+    for (auto& n : nodes)
+    {
+        if (n == nullptr || n->folder || n->kind != Kind::plugin || n->unverified)
+        {
+            out.push_back (std::move (n));
+            continue;
+        }
+        const auto format = n->detail.fromLastOccurrenceOf (separator, false, false);
+        const auto cut = n->detail.lastIndexOf (separator);
+        const auto maker = cut < 0 ? juce::String() : n->detail.substring (0, cut);
+        if (formatRank (format) < 0 || maker.isEmpty() || format == n->detail)
+        {
+            out.push_back (std::move (n));
+            continue;
+        }
+        const auto key = n->label + "\n" + maker;
+        const auto found = std::find_if (groups.begin(), groups.end(), [&] (const Group& g) {
+            return out[g.kept]->label + "\n" + g.maker == key;
+        });
+        if (found == groups.end())
+        {
+            groups.push_back ({ out.size(), maker, { format }, formatRank (format) });
+            out.push_back (std::move (n));
+            continue;
+        }
+        auto& kept = *out[found->kept];
+        if (std::find (found->formats.begin(), found->formats.end(), format) == found->formats.end())
+        {
+            found->formats.push_back (format);
+            std::stable_sort (found->formats.begin(), found->formats.end(),
+                              [&] (const juce::String& a, const juce::String& b) { return formatRank (a) < formatRank (b); });
+        }
+        // the row loads the preferred format of the ones installed: a better format arriving later
+        // takes the row's action over
+        if (formatRank (format) < found->keptRank)
+        {
+            found->keptRank = formatRank (format);
+            kept.generator = n->generator;
+            kept.effect = n->effect;
+            kept.activate = n->activate;
+            kept.pluginKey = n->pluginKey;
+            kept.original = n->original;
+        }
+        juce::String joined;
+        for (const auto& f : found->formats)
+            joined += joined.isEmpty() ? f : " / " + f;
+        kept.detail = found->maker + separator + joined;
+    }
+    nodes = std::move (out);
+}
+
 bool BrowserComponent::showsRoot (int i) const
 {
     if (! juce::isPositiveAndBelow (i, allRoots.size()) || ! roots.contains (allRoots[i]))
@@ -7651,6 +7732,22 @@ void BrowserComponent::runSearch (bool quiet)
         const auto parsed = search::parse (query.toStdString());
         auto found = FileTree::livePluginNodes (*this, liveSelection.category);
         std::erase_if (found, [&parsed] (const auto& n) { return ! search::matches (parsed, (n->label + " " + n->original + " " + n->detail).toStdString()); });
+        const auto none = found.empty();
+        results->setNodes (std::move (found), none ? nothingFoundText (query) : juce::String());
+        searchPartial = false;
+        indexStatusChanged();
+        return;
+    }
+
+    // SoundMentor's Linear mode: on the Plugin database tab the search looks through the plug-ins
+    // themselves, as round 192b's list search does — the database is not files on disk, so the file
+    // search below could never find "Pro-Q" there. One row per plug-in (its formats folded together).
+    if (! liveLayout && shownTab() == pluginsTab && trackonly::active())
+    {
+        const auto parsed = search::parse (query.toStdString());
+        auto found = FileTree::livePluginNodes (*this, browserplaces::Category::all);
+        std::erase_if (found, [&parsed] (const auto& n) { return ! search::matches (parsed, (n->label + " " + n->original + " " + n->detail).toStdString()); });
+        FileTree::groupPluginFormats (found);
         const auto none = found.empty();
         results->setNodes (std::move (found), none ? nothingFoundText (query) : juce::String());
         searchPartial = false;

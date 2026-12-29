@@ -681,6 +681,11 @@ Shape make (Icon icon)
             st.addEllipse (4.0f, 4.0f, 12.0f, 12.0f);
             line (st, 14.3f, 14.3f, 20.0f, 20.0f);
             break;
+        case Icon::globe: // SoundMentor: THE WORLD — a circle, its meridian and its equator
+            st.addEllipse (3.5f, 3.5f, 17.0f, 17.0f);
+            st.addEllipse (8.25f, 3.5f, 7.5f, 17.0f);
+            line (st, 3.5f, 12.0f, 20.5f, 12.0f);
+            break;
         case Icon::punchOut:
             polyline (st, { { 1.5f, 16.5f }, { 9.5f, 16.5f }, { 14.5f, 7.5f }, { 22.5f, 7.5f } });
             break;
