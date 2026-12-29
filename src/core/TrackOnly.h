@@ -68,6 +68,39 @@ inline int follow (Song& song, std::size_t channelsBefore)
     return made;
 }
 
+// A new project of the Linear mode: no demo channels with steps — an empty arrangement with three named
+// instrument tracks (Drums, Bass, Keys) on house instruments, each owning its clips, and the master limiter the
+// default project carries. (Song::makeDefault stays the Pattern workflow's; this is the mode's own template.)
+inline Song linearTemplate()
+{
+    Song song;
+    song.mixer = Song::defaultMixer();
+    auto channel = [] (const char* name, InstrumentKind kind, float volume) {
+        ChannelDef c;
+        c.name = name;
+        c.instrument = kind;
+        c.volume = volume;
+        return c;
+    };
+    song.channels = {
+        channel ("Drums", InstrumentKind::sampler, 0.9f),
+        channel ("Bass", InstrumentKind::synth, 0.8f),
+        channel ("Keys", InstrumentKind::synth, 0.78f),
+    };
+    for (std::size_t i = 0; i < song.channels.size(); ++i)
+        song.channels[i].mixerTrack = (int) i + 1;
+    EffectSlot limiter;
+    limiter.kind = EffectKind::limiter;
+    limiter.params = { 11.7f / 12.0f, 0.0f, 0.5f };
+    song.mixer[0].effects.push_back (limiter);
+    auto& p = song.patterns.emplace_back();
+    p.name = "Pattern 1";
+    for (int c = 0; c < (int) song.channels.size(); ++c)
+        if (const auto track = trackmodes::assignToNewInstrumentTrack (song, c); track >= 0)
+            song.playlistTracks[(std::size_t) track].ownClips = true;
+    return song;
+}
+
 // Round 190qp (Discord, 0.1.31: "double-clicking an empty clip opens the rack"): the channel whose Piano roll a
 // double-click on Playlist clip `clip` opens in Track-only mode and in the Simple layout. A pattern clip on an
 // instrument track is that instrument's part, so it opens in the instrument's Piano roll even while it is empty — FL's

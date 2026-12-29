@@ -1401,6 +1401,8 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         else
             insertAudioTrack();
     };
+    // SoundMentor's Linear mode: the audio clip menu's Consolidate runs the Tools action on the selection
+    playlist.onConsolidateSelection = [this] { runAction ("tools.consolidateSelection"); };
     // FL 2026 (round 190so): a Picker pattern opens what "Edit patterns in" says, as a clip does; Alt changes nothing there.
     // PR #344's extra: always the Piano roll (core/PlaylistViewOptions.h › patternclipopen)
     picker.onOpenPattern = [this] (bool) {
@@ -13975,6 +13977,11 @@ void MainComponent::finishLynxOpen (const juce::File& file, Song song, bool with
         else if (engine.getSong().info.showOnOpen)
             openSettings (1);
     }
+
+    // SoundMentor's Linear mode: a pattern project opened with the mode on is offered its instrument tracks
+    // (one undo step; declining keeps the project exactly as it opened)
+    if (trackonly::active())
+        workflowextras::offerTracksForEveryInstrumentOnOpen();
 }
 
 // round 190zb_b (audit J-profile 244538, core/ChangedDefaults.h): a default that changed is said once, not only in the notes

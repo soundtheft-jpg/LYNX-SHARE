@@ -15926,6 +15926,18 @@ juce::PopupMenu PlaylistComponent::buildAudioClipMenu (int index, int mouseX)
         setSelection (targets);
         duplicateSelection();
     });
+    // SoundMentor's Linear mode: Consolidate on the clip's own menu (Cmd+J in the mode's key set): the selection
+    // renders to a new audio clip with its edits baked in (the Tools action does the work)
+    if (trackonly::active())
+    {
+        menu.addSeparator();
+        menu.addItem (tr ("Consolidate") + (shortcutText != nullptr ? shortcutText ("tools.consolidateSelection") : juce::String()),
+                      [this, targets] {
+                          setSelection (targets);
+                          if (onConsolidateSelection)
+                              onConsolidateSelection();
+                      });
+    }
     return menu;
 }
 

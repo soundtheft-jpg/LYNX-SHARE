@@ -795,6 +795,8 @@ public:
     std::function<void()> onSimpleAddTrack;
     // SoundMentor's Linear mode: the "+ Track" row and the empty-space menu ask for a track (true: MIDI, false: audio)
     std::function<void (bool midi)> onInsertTrack;
+    // SoundMentor's Linear mode: the audio clip menu's Consolidate (the app runs the Tools action on the selection)
+    std::function<void()> onConsolidateSelection;
     juce::Rectangle<int> simpleAddButtonForSnapshot() const { return simpleAddButton(); }
     int addRowForSnapshot() const { return dropLaneTrack(); }              // round 190uq: the row of the round "+"
     bool dropStripShownForSnapshot() const { return dropLaneShown(); }   // round 190uq: the "Drop a loop..." strip is drawn

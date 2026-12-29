@@ -22,6 +22,7 @@
 #include <mutex>
 
 #include "core/LayoutStyle.h" // (round 190zp-B)
+#include "core/TrackOnly.h" // (SoundMentor's Linear mode: its new-project template)
 #include <utility>
 
 namespace lynx
@@ -1088,6 +1089,10 @@ std::optional<Song> makeFromTemplate (const TemplateChoice& choice)
         }
         case TemplateChoice::Kind::lynxDefault: break;
     }
+    // SoundMentor's Linear mode: the built-in default project is the linear template (named instrument tracks,
+    // no demo channels or steps). A template the user chose — built-in or a file — is always respected above.
+    if (trackonly::active())
+        return trackonly::linearTemplate();
     return makeNewProject();
 }
 
