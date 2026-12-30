@@ -24,6 +24,8 @@
 #include "ui/Lobby.h" // reskin Pass 3: the SoundMentor world's lobby
 #include "core/MentorTemplates.h" // Mentor v1 (2026-12-29): the guided arrival's genre templates
 #include "ui/Rooms.h" // SoundMentor v6 (2026-12-29): the World's rooms, one per door of the lobby
+#include "ui/AccountPanel.h" // SoundMentor v7 (2026-12-30): the account panel over the lobby
+#include "ui/CloudClient.h" // SoundMentor v7: the member's session with the SoundMentor server
 #include "core/FilterMatch.h" // SoundMentor v6: The Filter's local read of the open project
 #include "ui/LoopStarterWindow.h" // round 190zg-A: the Start page's task starters
 #include "ui/StemExtract.h"
@@ -465,6 +467,26 @@ void MainComponent::showLobby (bool atArrival)
         });
     };
     lobbyui::Host host;
+    // SoundMentor v7: the lobby greets the member by their artist name when signed in, and its
+    // account chip (the member's live state, read at paint time) opens the account panel.
+    if (cloudclient::signedIn())
+    {
+        const auto profile = cloudclient::account().profile;
+        host.userName = juce::String (profile.artistName.empty() ? profile.displayName : profile.artistName);
+    }
+    host.accountLabel = [] {
+        if (! cloudclient::signedIn())
+            return juce::String (tr ("SIGN IN"));
+        const auto profile = cloudclient::account().profile;
+        const auto name = juce::String (profile.artistName.empty() ? profile.displayName : profile.artistName);
+        return name.isNotEmpty() ? name : juce::String (tr ("MY ACCOUNT"));
+    };
+    host.openAccount = [safe] {
+        juce::MessageManager::callAsync ([safe] { // (the lobby's own click is still running)
+            if (safe != nullptr)
+                safe->showAccount();
+        });
+    };
     host.enterStudio = [leaveLobby] { leaveLobby ({}); };
     host.close = [leaveLobby] { leaveLobby ({}); };
     host.openProjects = [leaveLobby] { leaveLobby ([] (MainComponent& m) { m.showStartPage(); }); };
@@ -498,6 +520,37 @@ void MainComponent::startGuidedProject (int genre, int templ)
     confirmDiscard ([this, song = std::move (song)]() mutable {
         startNewProject (std::move (song), {});
     });
+}
+
+// SoundMentor v7 (2026-12-30): the account panel floats over the lobby (its own overlay member,
+// not the lobby's slot: the lobby stays alive underneath and its account chip re-reads the
+// member's state at the next paint — closeAccount repaints it so the chip and the greeting are
+// never stale after a sign-in).
+void MainComponent::showAccount()
+{
+    if (accountOverlay != nullptr)
+        return;
+    accountui::Host host;
+    auto safe = juce::Component::SafePointer<MainComponent> (this);
+    host.close = [safe] {
+        juce::MessageManager::callAsync ([safe] {
+            if (safe != nullptr)
+                safe->closeAccount();
+        });
+    };
+    accountOverlay = accountui::makePanel (std::move (host));
+    addAndMakeVisible (*accountOverlay);
+    accountOverlay->setBounds (getLocalBounds());
+    accountOverlay->toFront (true);
+}
+
+void MainComponent::closeAccount()
+{
+    accountOverlay.reset();
+    if (setupOverlay != nullptr)
+        setupOverlay->repaint(); // the lobby's chip + greeting re-read the member's state
+    if (isShowing())
+        grabKeyboardFocus();
 }
 
 bool MainComponent::isLobbyShowing() const

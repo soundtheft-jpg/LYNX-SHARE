@@ -45,6 +45,12 @@ struct Host
     // lynx::mentortemplates::genres(); template < 0 = start from scratch (the empty Linear template).
     std::function<void (int genre, int templ)> startGuided;
     bool startAtArrival = false;        // open on the arrival (genres) page instead of the world page
+    // SoundMentor v7 (2026-12-30): the account chip in the header — the door to the member's
+    // session (sign in / create account / profile). accountLabel is read at paint time, so the
+    // chip always shows the live state ("SIGN IN", or the member's artist name once signed in);
+    // openAccount opens the account panel over the lobby. Both may be unset (the chip then hides).
+    std::function<juce::String()> accountLabel;
+    std::function<void()> openAccount;
 };
 
 // The lobby over the whole window (the caller adds it over its whole area); Esc = back / close

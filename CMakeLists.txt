@@ -688,11 +688,11 @@ if(LYNX_BUILD_APP)
         DESCRIPTION "SoundMentor digital audio workstation"
         # macOS bundle (Info.plist, .icns made from the 1024 and 256 px icons on Apple's icon grid, written by
         # tools/make_logo.py); ignored elsewhere
-        BUNDLE_ID "com.ka1-s.lynx"
+        BUNDLE_ID "com.soundmentor.app"
         ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/soundmentor-icon-1024.png"
         ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/soundmentor-icon-256.png"
         MICROPHONE_PERMISSION_ENABLED TRUE
-        MICROPHONE_PERMISSION_TEXT "SoundMentor records audio from your microphone or audio interface when you arm a track and press Record."
+        MICROPHONE_PERMISSION_TEXT "SoundMentor uses your microphone or audio interface to record when you arm a track and press Record, and to talk with your Mentor during a live session."
         HARDENED_RUNTIME_ENABLED FALSE
         PLIST_TO_MERGE "<plist><dict><key>CFBundleName</key><string>SoundMentor</string><key>CFBundleDisplayName</key><string>SoundMentor</string><key>LSMinimumSystemVersion</key><string>11.0</string><key>NSHighResolutionCapable</key><true/>${LYNX_MAC_DOCUMENT_TYPES}</dict></plist>")
 
@@ -931,6 +931,9 @@ if(LYNX_BUILD_APP)
         src/ui/Lobby.cpp
         src/ui/MentorDock.cpp
         src/ui/Rooms.cpp
+        src/ui/CloudClient.cpp
+        src/ui/AccountPanel.cpp
+        src/ui/MentorLiveSession.cpp
         src/ui/WorldGlobeButton.cpp
         src/ui/DeviceChainBar.cpp
         src/ui/SpeechDialog.cpp

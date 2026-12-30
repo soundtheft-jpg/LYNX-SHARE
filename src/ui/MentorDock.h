@@ -16,6 +16,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "core/MentorGuide.h"
+#include "core/MentorLive.h"
 
 namespace lynx::mentordockui
 {
@@ -47,6 +48,11 @@ struct Host
     // Where a hint points: the control's bounds in the Glow's space; empty = no glow for this hint.
     std::function<juce::Rectangle<int> (mentorguide::Hint)> targetRect;
     Glow* glow = nullptr; // the sheet the dock drives (owned by the host component)
+    // SoundMentor v7 (2026-12-30): the live Mentor's context feed. When set (and the member is
+    // signed in), Mentor mode opens the real voice session (ui/MentorLiveSession) and the cloud
+    // Mentor's point_at calls land on the same glow through the same hints. Unset: the dock is
+    // exactly the v6 local guide, and its status line says how to light the live one up.
+    std::function<mentorlive::ProjectContext()> liveContext;
 };
 
 // The dock itself (orb + "THE MENTOR · mode" + the current line + the mode chips).

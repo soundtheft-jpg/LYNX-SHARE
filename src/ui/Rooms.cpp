@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -16,8 +17,10 @@
 #include "core/MarketingRoom.h"
 #include "core/MentorTemplates.h"
 #include "core/PhotoshootRoom.h"
+#include "core/SoundMentorCloud.h"
 #include "core/VocalBooth.h"
 #include "core/WeaponsVault.h"
+#include "ui/CloudClient.h"
 #include "ui/FileChoosers.h"
 #include "ui/I18n.h"
 #include "ui/Theme.h"
@@ -375,9 +378,12 @@ private:
 // --- 1 · VOCAL BOOTH ----------------------------------------------------------------------------
 // Real and local: the stock roster (six voices, core/VocalBooth.h), the line, the hummed melody
 // tapped on the piano strip, and the takes, kept in booth-takes.txt. The hum can be sent to the
-// Studio (the host plays it through the DAW's own synths). CLOUD BOUNDARY: the sung render itself
-// is the SoundMentor cloud's engine — not connected in this build. "Request sung render" only marks
-// the take Awaiting cloud and the room says exactly that; nothing pretends a vocal was rendered.
+// Studio (the host plays it through the DAW's own synths). SoundMentor v7 (2026-12-30): the sung
+// render and stem separation are REAL cloud jobs now — submitted to the SoundMentor server from
+// this room, polled here, and landed back here (or into the Studio) when done. The GPU engine
+// behind the server is the server's own configuration: when it is not configured, the job's state
+// says exactly that in the room. Signed out, a render request only marks the take Awaiting cloud,
+// as in v6 — nothing pretends a vocal was rendered.
 
 // A simple one-octave strip: twelve painted keys, C4..B4; a click adds the note to the melody.
 class PianoStrip final : public juce::Component
@@ -413,7 +419,8 @@ public:
     }
 };
 
-class BoothRoom final : public RoomBase
+class BoothRoom final : public RoomBase,
+                        private juce::Timer // SoundMentor v7: polls the cloud jobs it submitted
 {
 public:
     explicit BoothRoom (Host hostIn) : RoomBase (hostIn, tr ("VOCAL BOOTH"))
@@ -482,9 +489,19 @@ public:
         statusLabel.setJustificationType (juce::Justification::topLeft);
         addAndMakeVisible (statusLabel);
 
+        // SoundMentor v7: the cloud door of the Booth — stem separation runs on the SoundMentor
+        // server (the GPU engine behind it is the server's to configure; the room shows the job's
+        // real state and says so when the engine is not configured yet).
+        stemsButton.setButtonText (tr ("Separate stems of a track (cloud)..."));
+        stemsButton.onClick = [this] { chooseStemsFile(); };
+        addAndMakeVisible (stemsButton);
+
         refreshRoster();
         refreshMelody();
         refreshTakes();
+        if (! cloudclient::signedIn())
+            statusLabel.setText (tr ("Sign in from the World lobby and the Booth's cloud opens: sung renders and stem separation."),
+                                 juce::dontSendNotification);
     }
 
 protected:
@@ -520,6 +537,8 @@ protected:
         saveRow.removeFromRight (8);
         takeNameEditor.setBounds (saveRow);
         right.removeFromTop (16);
+        stemsButton.setBounds (right.removeFromTop (34));
+        right.removeFromTop (10);
         statusLabel.setBounds (right);
     }
 
@@ -578,17 +597,241 @@ private:
                                      juce::dontSendNotification);
             });
             row->addButton (tr ("Request sung render"), [this, i] { requestRender (i); });
+            const auto render = renderFiles.find (i);
+            if (render != renderFiles.end())
+            {
+                const auto path = render->second;
+                row->addButton (tr ("Send render to Studio"), [this, path]
+                {
+                    if (host.importAudioToStudio != nullptr)
+                        host.importAudioToStudio (path);
+                });
+            }
             takesList.addRow (std::move (row), 92);
         }
     }
 
+    // SoundMentor v7: the sung render is a real cloud job now. Signed in, the take's descriptor
+    // (vocalist, line, melody) goes to the SoundMentor server as a "vocal" job and the room polls
+    // it; the server's own words (queued, running, the engine not configured) are what the member
+    // reads — the room invents nothing. Signed out, the take is marked and kept, as in v6.
     void requestRender (int index)
     {
-        booth.requestRender (index); // marks the take awaitingCloud; no render happens (cloud)
+        booth.requestRender (index); // marks the take awaitingCloud
         saveBooth();
         refreshTakes();
-        statusLabel.setText (tr ("The sung render is the SoundMentor cloud's engine — not connected in this build. Your take is kept here."),
+        if (! cloudclient::signedIn())
+        {
+            statusLabel.setText (tr ("Sign in from the World lobby to send this take to the cloud's voice engine. Your take is kept here."),
+                                 juce::dontSendNotification);
+            return;
+        }
+        if (index < 0 || index >= (int) booth.takes.size())
+            return;
+        const auto& take = booth.takes[(std::size_t) index];
+        std::string melodyJson = "[";
+        for (std::size_t n = 0; n < take.melody.size(); ++n)
+            melodyJson += (n > 0 ? "," : "") + std::to_string (take.melody[n]);
+        melodyJson += "]";
+        const auto descriptor = "{\"take\":" + smcloud::jsonString (take.name)
+                              + ",\"vocalist\":" + smcloud::jsonString (take.vocalistId)
+                              + ",\"line\":" + smcloud::jsonString (take.line)
+                              + ",\"melody\":" + melodyJson + "}";
+        juce::MemoryBlock body (descriptor.c_str(), descriptor.size());
+        statusLabel.setText (tr ("Sending the take to the SoundMentor cloud..."), juce::dontSendNotification);
+        auto safe = juce::Component::SafePointer<BoothRoom> (this);
+        cloudclient::submitJob ("vocal", juce::String (take.name) + ".json", body,
+                                [safe, index] (cloudclient::Answer answer) {
+            if (safe == nullptr)
+                return;
+            if (! answer.ok)
+            {
+                safe->statusLabel.setText (tr ("The cloud did not take the job (") + juce::String (answer.status)
+                                               + "). " + tr ("Your take is kept here."),
+                                           juce::dontSendNotification);
+                return;
+            }
+            const auto jobId = jobIdOf (answer.json);
+            safe->renderJobs[index] = jobId;
+            safe->statusLabel.setText (tr ("The cloud is on it — job ") + juce::String (jobId)
+                                           + ". " + tr ("The render lands back in this room."),
+                                       juce::dontSendNotification);
+            safe->startTimer (4000);
+        }, "application/json"); // a take's input is its descriptor (line, melody, vocalist), not audio
+    }
+
+    void chooseStemsFile()
+    {
+        if (! cloudclient::signedIn())
+        {
+            statusLabel.setText (tr ("Sign in from the World lobby first — stem separation runs on the SoundMentor cloud."),
+                                 juce::dontSendNotification);
+            return;
+        }
+        chooser = ui::makeFileChooser (tr ("Separate stems of a track..."), juce::File(),
+                                       "*.wav;*.mp3;*.flac;*.aif;*.aiff;*.ogg;*.m4a");
+        const auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
+        ui::launchChooser (chooser, flags, [safe = juce::Component::SafePointer<BoothRoom> (this)] (const juce::FileChooser& fc) {
+            if (safe == nullptr)
+                return;
+            const auto file = fc.getResult();
+            if (file.existsAsFile())
+                safe->submitStems (file);
+        });
+    }
+
+    void submitStems (const juce::File& file)
+    {
+        juce::MemoryBlock body;
+        if (! file.loadFileAsData (body))
+        {
+            statusLabel.setText (tr ("Could not read that file."), juce::dontSendNotification);
+            return;
+        }
+        statusLabel.setText (tr ("Sending ") + file.getFileName() + tr (" to the cloud for stem separation..."),
                              juce::dontSendNotification);
+        auto safe = juce::Component::SafePointer<BoothRoom> (this);
+        cloudclient::submitJob ("stems", file.getFileName(), body, [safe, name = file.getFileName()] (cloudclient::Answer answer) {
+            if (safe == nullptr)
+                return;
+            if (! answer.ok)
+            {
+                safe->statusLabel.setText (tr ("The cloud did not take the job (") + juce::String (answer.status) + ").",
+                                           juce::dontSendNotification);
+                return;
+            }
+            safe->stemsJobId = jobIdOf (answer.json);
+            safe->statusLabel.setText (tr ("Separating ") + name + tr (" — job ") + juce::String (safe->stemsJobId)
+                                           + ". " + tr ("The stems land in the Studio when they are done."),
+                                       juce::dontSendNotification);
+            safe->startTimer (4000);
+        });
+    }
+
+    void timerCallback() override
+    {
+        if (renderJobs.empty() && stemsJobId.isEmpty())
+        {
+            stopTimer();
+            return;
+        }
+        auto safe = juce::Component::SafePointer<BoothRoom> (this);
+        for (const auto& [takeIndex, jobId] : renderJobs)
+            cloudclient::fetchJob (jobId, [safe, takeIndex, jobId] (cloudclient::Answer answer) {
+                if (safe != nullptr && answer.ok)
+                    safe->onRenderJob (takeIndex, jobId, answer);
+            });
+        if (stemsJobId.isNotEmpty())
+        {
+            const auto jobId = stemsJobId;
+            cloudclient::fetchJob (jobId, [safe, jobId] (cloudclient::Answer answer) {
+                if (safe != nullptr && answer.ok)
+                    safe->onStemsJob (jobId, answer);
+            });
+        }
+    }
+
+    // The server wraps a job as {"job": {...}} with status/error fields; read them defensively.
+    static juce::var jobObject (const juce::var& json)
+    {
+        const auto inner = json.getProperty ("job", {});
+        return inner.isObject() ? inner : json;
+    }
+
+    static juce::String jobIdOf (const juce::var& json) { return jobObject (json).getProperty ("id", {}).toString(); }
+
+    static juce::String jobStateOf (const juce::var& json)
+    {
+        const auto job = jobObject (json);
+        auto state = job.getProperty ("status", {});
+        if (state.isVoid())
+            state = job.getProperty ("state", {});
+        return state.toString();
+    }
+
+    static juce::String jobDetailOf (const juce::var& json)
+    {
+        const auto job = jobObject (json);
+        auto detail = job.getProperty ("error", {});
+        if (detail.isVoid() || detail.toString().isEmpty())
+            detail = job.getProperty ("detail", {});
+        return detail.toString();
+    }
+
+    void onRenderJob (int takeIndex, const juce::String& jobId, const cloudclient::Answer& answer)
+    {
+        const auto state = jobStateOf (answer.json);
+        const auto detail = jobDetailOf (answer.json);
+        if (state == "completed")
+        {
+            renderJobs.erase (takeIndex);
+            const auto name = takeIndex < (int) booth.takes.size()
+                                  ? juce::String (booth.takes[(std::size_t) takeIndex].name) : juce::String ("render");
+            auto target = dataFile ("booth-results").getChildFile (name + " - sung.wav");
+            auto safe = juce::Component::SafePointer<BoothRoom> (this);
+            cloudclient::downloadJobResult (jobId, target, [safe, takeIndex, target] (bool ok, int) {
+                if (safe == nullptr)
+                    return;
+                if (ok)
+                {
+                    safe->renderFiles[takeIndex] = target.getFullPathName();
+                    safe->statusLabel.setText (tr ("Your sung render arrived — it is in the Booth, ready for the Studio."),
+                                               juce::dontSendNotification);
+                    safe->refreshTakes();
+                }
+                else
+                    safe->statusLabel.setText (tr ("The render finished but the download failed — reopen the Booth to retry."),
+                                               juce::dontSendNotification);
+            });
+        }
+        else if (state == "failed" || state == "queued_local" || state == "submit_failed")
+        {
+            renderJobs.erase (takeIndex);
+            statusLabel.setText (tr ("Job ") + juce::String (jobId) + ": " + state
+                                     + (detail.isNotEmpty() ? " — " + detail : juce::String())
+                                     + ". " + tr ("Your take is kept here."),
+                                 juce::dontSendNotification);
+        }
+        else
+        {
+            statusLabel.setText (tr ("Job ") + juce::String (jobId) + ": " + state + "...", juce::dontSendNotification);
+        }
+    }
+
+    void onStemsJob (const juce::String& jobId, const cloudclient::Answer& answer)
+    {
+        const auto state = jobStateOf (answer.json);
+        const auto detail = jobDetailOf (answer.json);
+        if (state == "completed")
+        {
+            stemsJobId.clear();
+            auto target = dataFile ("stems-results").getChildFile ("stems-" + juce::String (jobId) + ".wav");
+            auto safe = juce::Component::SafePointer<BoothRoom> (this);
+            cloudclient::downloadJobResult (jobId, target, [safe, target] (bool ok, int) {
+                if (safe == nullptr)
+                    return;
+                if (ok && safe->host.importAudioToStudio != nullptr)
+                {
+                    safe->statusLabel.setText (tr ("Stems are back — opening them in the Studio."),
+                                               juce::dontSendNotification);
+                    safe->host.importAudioToStudio (target.getFullPathName());
+                }
+                else
+                    safe->statusLabel.setText (tr ("The stems finished but the download failed — reopen the Booth to retry."),
+                                               juce::dontSendNotification);
+            });
+        }
+        else if (state == "failed" || state == "queued_local" || state == "submit_failed")
+        {
+            stemsJobId.clear();
+            statusLabel.setText (tr ("Job ") + juce::String (jobId) + ": " + state
+                                     + (detail.isNotEmpty() ? " — " + detail : juce::String()) + ".",
+                                 juce::dontSendNotification);
+        }
+        else
+        {
+            statusLabel.setText (tr ("Job ") + juce::String (jobId) + ": " + state + "...", juce::dontSendNotification);
+        }
     }
 
     void saveTake()
@@ -611,11 +854,18 @@ private:
     vocalbooth::Booth booth;
     std::vector<int> melody;
 
+    // SoundMentor v7: the cloud jobs this room is watching (take index -> server job id, and the
+    // renders that already landed), plus the stems job in flight.
+    std::map<int, juce::String> renderJobs; // the server's job ids are strings, not numbers
+    std::map<int, juce::String> renderFiles;
+    juce::String stemsJobId;
+    std::unique_ptr<juce::FileChooser> chooser;
+
     juce::Label rosterTitle, lineTitle, humTitle, takesTitle, melodyLabel, statusLabel;
     ListView rosterList, takesList;
     juce::TextEditor lineEditor, takeNameEditor;
     PianoStrip piano;
-    juce::TextButton clearButton, saveTakeButton;
+    juce::TextButton clearButton, saveTakeButton, stemsButton;
 };
 
 // --- 2 · ARTWORK LAB ----------------------------------------------------------------------------
@@ -1901,7 +2151,9 @@ public:
             author = tr ("You");
 
         styleLabel (honestLabel, theme::type::caption, false, theme::colour::textDisabled);
-        honestLabel.setText (tr ("Your local Community — the members-wide feed is the SoundMentor cloud's layer; everything you post here is kept on this machine, in the feed's real shape."),
+        honestLabel.setText (cloudclient::signedIn()
+                                 ? tr ("Community — connecting to the members-wide feed...")
+                                 : tr ("Your local Community — sign in from the World lobby and this room joins the members-wide feed, live. Everything you post here meanwhile is kept on this machine."),
                              juce::dontSendNotification);
         honestLabel.setJustificationType (juce::Justification::topLeft);
         addAndMakeVisible (honestLabel);
@@ -1951,8 +2203,24 @@ public:
         };
         addAndMakeVisible (unblockButton);
 
+        // SoundMentor v7: in the online comments view this button walks back to the feed.
+        backButton.setButtonText (tr ("Back to feed"));
+        backButton.onClick = [this]
+        {
+            view = View::feed;
+            postButton.setButtonText (tr ("Post"));
+            refreshFeed();
+        };
+        addAndMakeVisible (backButton);
+        backButton.setVisible (false);
+
         refreshComposer();
         refreshFeed();
+
+        // SoundMentor v7: signed in, the room joins the members-wide feed. The answer replaces
+        // the list; a failure keeps the local feed and says why, in the label above.
+        if (cloudclient::signedIn())
+            fetchOnlineFeed();
     }
 
 protected:
@@ -1983,8 +2251,16 @@ protected:
         auto footer = area.removeFromBottom (30);
         area.removeFromBottom (6);
         feedList.setBounds (area);
-        unblockButton.setBounds (footer.removeFromRight (130));
-        footer.removeFromRight (8);
+        if (view == View::comments)
+        {
+            backButton.setBounds (footer.removeFromRight (130));
+            footer.removeFromRight (8);
+        }
+        else
+        {
+            unblockButton.setBounds (footer.removeFromRight (130));
+            footer.removeFromRight (8);
+        }
         blockedLabel.setBounds (footer);
     }
 
@@ -2033,10 +2309,58 @@ private:
 
     void post()
     {
+        const auto text = textEditor.getText().trim();
+        // SoundMentor v7, online: the composer writes to the members-wide feed (or, in the
+        // comments view, to the open post's comments). The local path below is the offline law.
+        if (online && view == View::comments)
+        {
+            if (text.isEmpty())
+                return;
+            auto safe = juce::Component::SafePointer<CommunityRoom> (this);
+            const auto target = commentsForId;
+            cloudclient::createComment (target, text, [safe, target] (cloudclient::Answer answer) {
+                if (safe == nullptr)
+                    return;
+                if (answer.ok)
+                {
+                    safe->textEditor.clear();
+                    safe->fetchComments (target);
+                }
+                else
+                    safe->honestLabel.setText (tr ("That comment did not reach the server — you may be offline."),
+                                                juce::dontSendNotification);
+            });
+            return;
+        }
+        if (online)
+        {
+            if (text.isEmpty())
+                return;
+            const auto kind = currentKind();
+            const auto wants = kind == community::PostKind::lookingFor ? wantsEditor.getText().trim() : juce::String();
+            auto safe = juce::Component::SafePointer<CommunityRoom> (this);
+            cloudclient::createPost (kind == community::PostKind::trackShare ? "post"
+                                     : kind == community::PostKind::lookingFor ? "looking" : "tip",
+                                     text, wants,
+                                     [safe] (cloudclient::Answer answer) {
+                if (safe == nullptr)
+                    return;
+                if (answer.ok)
+                {
+                    safe->textEditor.clear();
+                    safe->wantsEditor.clear();
+                    safe->fetchOnlineFeed();
+                }
+                else
+                    safe->honestLabel.setText (tr ("That post did not reach the server — you may be offline. Your local feed is below."),
+                                                juce::dontSendNotification);
+            });
+            return;
+        }
         community::Post post;
         post.author = author.toStdString();
         post.kind = currentKind();
-        post.text = textEditor.getText().trim().toStdString();
+        post.text = text.toStdString();
         if (post.kind == community::PostKind::trackShare)
             post.audioPath = attachedAudio.toStdString();
         if (post.kind == community::PostKind::lookingFor)
@@ -2052,9 +2376,178 @@ private:
         refreshFeed();
     }
 
+    // --- SoundMentor v7: the members-wide feed, online ---------------------------------------
+    // The server's post objects are read defensively (a couple of key spellings per field) so a
+    // small server-side naming drift degrades to defaults instead of breaking the room.
+    static juce::String strField (const juce::var& obj, const char* key, const char* alt = nullptr)
+    {
+        auto value = obj.getProperty (key, {});
+        if (value.isVoid() && alt != nullptr)
+            value = obj.getProperty (alt, {});
+        return value.toString();
+    }
+
+    static int intField (const juce::var& obj, const char* key, const char* alt = nullptr)
+    {
+        auto value = obj.getProperty (key, {});
+        if (value.isVoid() && alt != nullptr)
+            value = obj.getProperty (alt, {});
+        return (int) value;
+    }
+
+    // The server sends the author as an object ({artist_name, display_name}); a plain string
+    // author is accepted too, so the room survives either shape.
+    static juce::String authorNameOf (const juce::var& item)
+    {
+        const auto authorVar = item.getProperty ("author", {});
+        if (authorVar.isObject())
+        {
+            auto name = authorVar.getProperty ("artist_name", {}).toString();
+            if (name.isEmpty())
+                name = authorVar.getProperty ("display_name", {}).toString();
+            return name;
+        }
+        auto name = authorVar.toString();
+        if (name.isEmpty())
+            name = strField (item, "artist_name", "author_name");
+        return name;
+    }
+
+    static const juce::Array<juce::var>* arrayField (const juce::var& json, const char* key)
+    {
+        if (json.isArray())
+            return json.getArray();
+        if (json.isObject())
+        {
+            const auto inner = json.getProperty (key, {});
+            if (inner.isArray())
+                return inner.getArray();
+        }
+        return nullptr;
+    }
+
+    void fetchOnlineFeed()
+    {
+        auto safe = juce::Component::SafePointer<CommunityRoom> (this);
+        cloudclient::fetchFeed ([safe] (cloudclient::Answer answer) {
+            if (safe == nullptr)
+                return;
+            const auto* posts = arrayField (answer.json, "posts");
+            if (! answer.ok || posts == nullptr)
+            {
+                safe->online = false;
+                safe->honestLabel.setText (tr ("Community online is unreachable right now — showing your local feed."),
+                                            juce::dontSendNotification);
+                safe->refreshFeed();
+                return;
+            }
+            safe->onlinePosts.clear();
+            for (const auto& item : *posts)
+            {
+                smcloud::OnlinePost post;
+                post.id = intField (item, "id");
+                post.authorId = intField (item, "author_id", "user_id");
+                post.author = authorNameOf (item).toStdString();
+                post.kind = strField (item, "kind").toStdString();
+                post.text = strField (item, "text").toStdString();
+                post.wants = strField (item, "wants").toStdString();
+                post.likes = intField (item, "likes", "like_count");
+                const auto likedVar = item.getProperty ("liked_by_me", item.getProperty ("liked", {}));
+                post.likedByMe = likedVar.isBool() ? (bool) likedVar : (int) likedVar != 0;
+                post.comments = intField (item, "comments", "comment_count");
+                safe->onlinePosts.push_back (std::move (post));
+            }
+            safe->online = true;
+            safe->view = View::feed;
+            safe->honestLabel.setText (tr ("Community — LIVE: the members-wide feed. What you post here reaches every member."),
+                                        juce::dontSendNotification);
+            safe->refreshFeed();
+        });
+    }
+
+    void fetchComments (int postId)
+    {
+        auto safe = juce::Component::SafePointer<CommunityRoom> (this);
+        cloudclient::fetchComments (postId, [safe, postId] (cloudclient::Answer answer) {
+            if (safe == nullptr)
+                return;
+            const auto* comments = arrayField (answer.json, "comments");
+            if (! answer.ok || comments == nullptr)
+            {
+                safe->honestLabel.setText (tr ("The comments did not load — you may be offline."),
+                                            juce::dontSendNotification);
+                return;
+            }
+            safe->onlineComments.clear();
+            for (const auto& item : *comments)
+            {
+                smcloud::OnlineComment comment;
+                comment.id = intField (item, "id");
+                comment.author = authorNameOf (item).toStdString();
+                comment.text = strField (item, "text").toStdString();
+                safe->onlineComments.push_back (std::move (comment));
+            }
+            safe->commentsForId = postId;
+            safe->view = View::comments;
+            safe->postButton.setButtonText (tr ("Comment"));
+            safe->refreshFeed();
+            safe->resized();
+        });
+    }
+
     void refreshFeed()
     {
         feedList.clearRows();
+        if (online && view == View::comments)
+        {
+            backButton.setVisible (true);
+            unblockButton.setVisible (false);
+            for (const auto& comment : onlineComments)
+            {
+                auto row = std::make_unique<TextRow>();
+                row->title = juce::String (comment.author);
+                row->sub = tr ("Comment");
+                row->body = juce::String (comment.text);
+                feedList.addRow (std::move (row), 72);
+            }
+            blockedLabel.setText (tr ("Comments — write yours above and press Comment."),
+                                  juce::dontSendNotification);
+            return;
+        }
+        backButton.setVisible (false);
+        if (online)
+        {
+            for (const auto& post : onlinePosts)
+            {
+                auto row = std::make_unique<TextRow>();
+                row->title = juce::String (post.author);
+                row->sub = post.kind == "track" ? tr ("Track share")
+                         : post.kind == "looking" ? tr ("Looking for")
+                         : post.kind == "tip" ? tr ("Tip") : tr ("Post");
+                juce::String body = juce::String (post.text);
+                if (! post.wants.empty())
+                    body += (body.isEmpty() ? "" : "\n") + tr ("Wants:") + " " + juce::String (post.wants);
+                body += (body.isEmpty() ? "" : "\n") + juce::String (post.likes) + " "
+                      + (post.likes == 1 ? tr ("like") : tr ("likes")) + " · "
+                      + juce::String (post.comments) + " " + tr ("comments");
+                row->body = body;
+                const auto id = post.id;
+                row->addButton (post.likedByMe ? tr ("Liked") : tr ("Like"), [this, id]
+                {
+                    auto safe = juce::Component::SafePointer<CommunityRoom> (this);
+                    cloudclient::toggleLike (id, [safe] (cloudclient::Answer answer) {
+                        if (safe != nullptr && answer.ok)
+                            safe->fetchOnlineFeed();
+                    });
+                });
+                row->addButton (tr ("Comments"), [this, id] { fetchComments (id); });
+                feedList.addRow (std::move (row), 96);
+            }
+            blockedLabel.setText (tr ("The members-wide feed — local moderation lives in your local feed."),
+                                  juce::dontSendNotification);
+            unblockButton.setVisible (false);
+            return;
+        }
         for (const auto* post : feed.visible())
         {
             auto row = std::make_unique<TextRow>();
@@ -2092,10 +2585,19 @@ private:
     juce::String author, attachedAudio;
     std::unique_ptr<juce::FileChooser> chooser;
 
+    // SoundMentor v7: the online half — the members-wide feed and the open post's comments,
+    // present only while the server keeps answering (the local feed above is the fallback law).
+    enum class View { feed, comments };
+    bool online = false;
+    View view = View::feed;
+    std::vector<smcloud::OnlinePost> onlinePosts;
+    std::vector<smcloud::OnlineComment> onlineComments;
+    int commentsForId = 0;
+
     juce::Label honestLabel, audioLabel, blockedLabel;
     juce::ComboBox kindBox;
     juce::TextEditor textEditor, wantsEditor;
-    juce::TextButton attachButton, postButton, unblockButton;
+    juce::TextButton attachButton, postButton, unblockButton, backButton;
     ListView feedList;
 };
 } // namespace

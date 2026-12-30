@@ -132,6 +132,7 @@ public:
         g.setFont (font (type::small, true));
         g.setColour (colour::accent);
         g.drawText (tr ("THE WORLD"), headerWorld, juce::Justification::centredRight, false);
+        paintAccount (g);
         paintClose (g);
 
         if (page == Page::world)
@@ -189,6 +190,11 @@ public:
             if (host.close != nullptr) host.close();
             return;
         }
+        if (hit == hitAccount && page == Page::world)
+        {
+            if (host.openAccount != nullptr) host.openAccount();
+            return;
+        }
         if (hit == hitPill && page == Page::world)
         {
             page = Page::genres;
@@ -241,6 +247,7 @@ public:
 private:
     enum class Page { world, genres, templates };
     enum Hit { hitNone = -1, hitProjects = 1, hitClose = 2, hitPill = 3, hitScratch = 4, hitBack = 5,
+               hitAccount = 6,
                hitGenreBase = 100, hitTemplateBase = 200, hitRoomBase = 300 };
 
     void stepBack()
@@ -256,6 +263,8 @@ private:
             return hitClose;
         if (page == Page::world)
         {
+            if (! accountRect.isEmpty() && accountRect.contains (p))
+                return hitAccount;
             if (projectsRect.contains (p))
                 return hitProjects;
             if (pillRect.contains (p))
@@ -308,6 +317,10 @@ private:
         headerWord = { headerMark.getRight() + 12, top, 260, 40 };
         closeRect = { area.getRight() - 28, top + 5, 28, 28 };
         headerWorld = { closeRect.getX() - 190, top, 178, 40 };
+        // SoundMentor v7: the account chip sits left of THE WORLD (only when the host wired it)
+        accountRect = host.openAccount != nullptr
+                          ? juce::Rectangle<int> (headerWorld.getX() - 196, top + 4, 184, 32)
+                          : juce::Rectangle<int>();
         top += 58;
 
         // the orb and its greeting, centred as one block
@@ -390,6 +403,24 @@ private:
             paintPortal (g, i);
 
         paintProjects (g);
+    }
+
+    // SoundMentor v7: the account chip, painted in paint() beside the header — a small pill whose
+    // words are the member's live state (the host's accountLabel, read fresh at every paint).
+    void paintAccount (juce::Graphics& g)
+    {
+        using namespace theme;
+        if (accountRect.isEmpty() || host.accountLabel == nullptr)
+            return;
+        const bool over = hover == hitAccount;
+        g.setColour (over ? colour::bg4 : colour::bg3);
+        g.fillRoundedRectangle (accountRect.toFloat(), 16.0f);
+        g.setColour (colour::accent.withAlpha (over ? 0.95f : 0.55f));
+        g.drawRoundedRectangle (accountRect.toFloat().reduced (0.5f), 16.0f, 1.2f);
+        g.setFont (font (11.5f, true));
+        g.setColour (colour::accent);
+        const auto label = host.accountLabel();
+        g.drawText (label.isNotEmpty() ? label : tr ("SIGN IN"), accountRect, juce::Justification::centred, false);
     }
 
     void paintPill (juce::Graphics& g)
@@ -703,7 +734,7 @@ private:
     std::array<juce::Rectangle<int>, 9> cells;
     std::array<juce::Rectangle<int>, 5> genreCells;
     std::array<juce::Rectangle<int>, 3> templateRows;
-    juce::Rectangle<int> headerMark, headerWord, headerWorld, closeRect;
+    juce::Rectangle<int> headerMark, headerWord, headerWorld, closeRect, accountRect;
     juce::Rectangle<int> orbRect, orbGlow, captionRect, greetingRect, taglineRect, pillRect;
     juce::Rectangle<int> projectsRect, footerRect;
     juce::Rectangle<int> backRect, titleRect, subRect, scratchRect;

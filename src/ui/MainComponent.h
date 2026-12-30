@@ -384,6 +384,10 @@ public:
     void closeRoom();
     bool isRoomShowing() const;
     void closeLobby();
+    // SoundMentor v7 (2026-12-30): the account panel over the lobby (sign in / profile) — the
+    // member's session is what lights up Community online, the live Mentor and the cloud jobs.
+    void showAccount();
+    void closeAccount();
     // Mentor v1: the guided arrival's landing — the project the arrival built becomes the working project
     // (genre/template indices into lynx::mentortemplates::genres(); templ < 0 = start from scratch).
     void startGuidedProject (int genre, int templ);
@@ -968,6 +972,7 @@ private:
     void togglePluginPicker();
     void toggleProjectPicker(); // (round 190my, DF-143)
     std::unique_ptr<juce::Component> setupOverlay; // the first-start / Options > Setup wizard, over everything
+    std::unique_ptr<juce::Component> accountOverlay; // SoundMentor v7: the account panel, over the lobby
     std::unique_ptr<mentordockui::Glow> mentorGlow; // Mentor v1: the pointing sheet over the Studio (never takes a click; gate G5)
     std::unique_ptr<juce::Component> mentorDock;    // Mentor v1: the Mentor's dock (orb, mode, current line), lower right of the Studio
     std::unique_ptr<juce::Component> deviceChainBar; // SoundMentor v6: the selected insert's device chain, along the Studio's bottom

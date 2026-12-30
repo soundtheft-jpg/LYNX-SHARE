@@ -1346,12 +1346,13 @@ update::Flavour flavour()
 
 bool offered()
 {
-   #if JUCE_LINUX
-    // the Flatpak ships its own updates (`flatpak update`): nowhere in the app is a check, a rollback or an offer
-    if (flatpak::running())
-        return false;
-   #endif
-    return update::checksForUpdates (flavour());
+    // SoundMentor v7 (2026-12-30): the fork's updater is NEUTRALIZED. Its release feed is the
+    // upstream project's (Ka1-S/LYNX-SHARE) — a SoundMentor build must never offer, download or
+    // install the upstream app over itself. Every updater surface (the bar, the Help menu items,
+    // the automatic check, the crash offer) already gates on offered(), so returning false here
+    // silences the whole machine honestly: no checks, no offers, no fake SoundMentor feed either.
+    // SoundMentor's own update channel replaces this in a later release.
+    return false;
 }
 
 bool automatic() { return loadSettings().automatic; }

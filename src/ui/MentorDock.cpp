@@ -3,7 +3,9 @@
 #include <cmath>
 
 #include "core/OrbMotion.h"
+#include "ui/CloudClient.h"
 #include "ui/I18n.h"
+#include "ui/MentorLiveSession.h"
 #include "ui/Motion.h"
 #include "ui/Theme.h"
 
@@ -79,6 +81,7 @@ public:
 
     ~Dock() override
     {
+        live.reset(); // the session's callbacks point here; it dies first, while the dock lives
         stopTimer();
         if (host.glow != nullptr)
             host.glow->setTarget ({});
@@ -104,15 +107,32 @@ public:
                     text.removeFromTop (16), juce::Justification::centredLeft, false);
         g.setFont (font (12.5f));
         g.setColour (colour::textPrimary);
-        g.drawText (tr (mentorguide::lineFor (hint)), text.removeFromTop (34), juce::Justification::topLeft, true);
+        // SoundMentor v7: while the live session runs, the line under the orb is the Mentor's own
+        // spoken line (its transcript), not the local guide's script.
+        g.drawText (liveLine.isNotEmpty() ? liveLine : tr (mentorguide::lineFor (hint)),
+                    text.removeFromTop (34), juce::Justification::topLeft, true);
 
         text.removeFromTop (22); // the chips' row (their rects come from chipRect, as the clicks do)
         for (int i = 0; i < 3; ++i)
             paintChip (g, i);
         g.setFont (font (type::caption));
         g.setColour (colour::textDisabled);
-        g.drawText (tr ("Live voice Mentor: SoundMentor cloud — not connected in this build"),
-                    text.removeFromTop (14).withTrimmedTop (2), juce::Justification::centredLeft, true);
+        g.drawText (statusText(), text.removeFromTop (14).withTrimmedTop (2), juce::Justification::centredLeft, true);
+    }
+
+    // The status line's words, always the truth of this moment (v7: the live session reports its
+    // own states through liveStatus; the fallbacks name the one step that lights it up).
+    juce::String statusText() const
+    {
+        if (liveStatus.isNotEmpty())
+            return liveStatus;
+        if (mode == mentorguide::Mode::solo)
+            return tr ("Live Mentor: off in Solo mode");
+        if (! cloudclient::signedIn())
+            return tr ("Live voice Mentor: sign in from the World lobby to talk");
+        if (mode == mentorguide::Mode::analysis)
+            return tr ("Live Mentor: voice lives in Mentor mode");
+        return tr ("Live Mentor: starting...");
     }
 
     void mouseUp (const juce::MouseEvent& e) override
@@ -163,6 +183,7 @@ private:
     {
         if (host.snapshot == nullptr)
             return;
+        manageLive();
         const auto next = mentorguide::nextHint (mode, host.snapshot());
         if (next != hint)
         {
@@ -170,7 +191,62 @@ private:
             repaint();
         }
         if (host.glow != nullptr && host.targetRect != nullptr)
-            host.glow->setTarget (host.targetRect (hint));
+        {
+            // A fresh point from the live Mentor outranks the local guide's hint while it lasts
+            // (about six seconds): the cloud Mentor is talking about THIS moment.
+            const auto shown = liveHintAge < 24 ? liveHint : hint;
+            host.glow->setTarget (host.targetRect (shown));
+        }
+        ++liveHintAge;
+    }
+
+    // The live session's lifecycle, driven by the poll: it exists only in Mentor mode, only for a
+    // signed-in member, and it is (re)started on state changes or a slow retry — never hammered.
+    void manageLive()
+    {
+        const bool wantLive = mode == mentorguide::Mode::mentor
+                           && host.liveContext != nullptr
+                           && cloudclient::signedIn();
+        if (! wantLive)
+        {
+            if (live != nullptr)
+            {
+                live->stop();
+                live.reset();
+                liveStatus.clear();
+                liveLine.clear();
+                liveHint = mentorguide::Hint::none;
+                repaint();
+            }
+            liveRetryTicks = 0;
+            return;
+        }
+        if (live == nullptr)
+        {
+            mentorliveui::Host liveHost;
+            liveHost.context = host.liveContext;
+            liveHost.onPoint = [this] (mentorguide::Hint pointed) {
+                liveHint = pointed;
+                liveHintAge = 0;
+                repaint();
+            };
+            liveHost.onLine = [this] (const juce::String& line) {
+                liveLine = line;
+                repaint();
+            };
+            liveHost.onStatus = [this] (const juce::String& status) {
+                liveStatus = status;
+                repaint();
+            };
+            live = std::make_unique<mentorliveui::Session> (std::move (liveHost));
+            live->start();
+            liveRetryTicks = 0;
+        }
+        else if (! live->isRunning() && ++liveRetryTicks > 120) // ~30 s between mint attempts
+        {
+            liveRetryTicks = 0;
+            live->start();
+        }
     }
 
     juce::Rectangle<int> chipRect (int i) const
@@ -260,6 +336,12 @@ private:
     juce::Rectangle<int> orbRect;
     int pollDivider = 0;
     double phase = 0.0;
+    // SoundMentor v7: the live session and what it last said (see manageLive / statusText).
+    std::unique_ptr<mentorliveui::Session> live;
+    juce::String liveStatus, liveLine;
+    mentorguide::Hint liveHint = mentorguide::Hint::none;
+    int liveHintAge = 1000; // polls since the last live point (starts stale)
+    int liveRetryTicks = 0;
 };
 } // namespace
 

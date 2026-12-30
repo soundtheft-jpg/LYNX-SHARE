@@ -800,6 +800,28 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
             snap.playing = engine.getTransport().playing.load();
             return snap;
         };
+        // SoundMentor v7 (2026-12-30): the live Mentor's context — the same snapshot, widened
+        // with the project's name, tempo and the selected channel, read fresh whenever the
+        // session asks. Reading only, like everything the Mentor ever gets (gate G5).
+        mentorHost.liveContext = [this] {
+            const auto& song = engine.getSong();
+            mentorlive::ProjectContext ctx;
+            ctx.projectTitle = ! song.info.title.empty() ? song.info.title
+                               : currentFile.existsAsFile() ? currentFile.getFileNameWithoutExtension().toStdString()
+                                                            : std::string ("Untitled");
+            ctx.tempo = song.bpm;
+            ctx.channels = (int) song.channels.size();
+            ctx.clips = (int) song.playlist.size();
+            int notes = 0;
+            for (const auto& pattern : song.patterns)
+                notes += (int) pattern.notes.size();
+            ctx.notes = notes;
+            ctx.playing = engine.getTransport().playing.load();
+            const auto selected = engine.getSelectedChannel();
+            if (selected >= 0 && selected < (int) song.channels.size())
+                ctx.selectedChannel = song.channels[(std::size_t) selected].name;
+            return ctx;
+        };
         mentorHost.targetRect = [this] (mentorguide::Hint hint) {
             juce::Component* target = nullptr;
             switch (hint)
@@ -3169,6 +3191,11 @@ void MainComponent::layoutUnderToolbar()
         hostSetupOverlayNatively();
         nativechild::place (*setupOverlay, *this, getLocalBounds());
         setupOverlay->toFront (false);
+    }
+    if (accountOverlay != nullptr) // SoundMentor v7: the account panel rides over everything
+    {
+        accountOverlay->setBounds (getLocalBounds());
+        accountOverlay->toFront (false);
     }
     layoutMapMode(); // (round 190ef)
     if (next3Card != nullptr || tipCard != nullptr) // (round 190np)
