@@ -773,6 +773,46 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     worldButton.setMouseClickGrabsKeyboardFocus (false);
     worldButton.setComponentID ("toolbar.world");
     addChildComponent (worldButton);
+    // Mentor v1 (2026-12-29): the Mentor's presence in the Studio — the Glow sheet over the workspace
+    // (transparent, blind to the mouse: the ring never takes a click from the real control) and the
+    // dock at the lower right (orb, mode, the Mentor's current line). Both only READ the project
+    // (gate G5: the Mentor points, never executes); their bounds are set in layoutUnderToolbar().
+    mentorGlow = std::make_unique<mentordockui::Glow>();
+    addChildComponent (*mentorGlow);
+    {
+        mentordockui::Host mentorHost;
+        mentorHost.glow = mentorGlow.get();
+        mentorHost.snapshot = [this] {
+            const auto& song = engine.getSong();
+            mentorguide::Snapshot snap;
+            snap.channels = (int) song.channels.size();
+            snap.clips = (int) song.playlist.size();
+            int notes = 0;
+            for (const auto& pattern : song.patterns)
+                notes += (int) pattern.notes.size();
+            snap.notes = notes;
+            snap.playing = engine.getTransport().playing.load();
+            return snap;
+        };
+        mentorHost.targetRect = [this] (mentorguide::Hint hint) {
+            juce::Component* target = nullptr;
+            switch (hint)
+            {
+                case mentorguide::Hint::addTrack:
+                case mentorguide::Hint::addClip:    target = &playlist;   break;
+                case mentorguide::Hint::writeNotes: target = &pianoRoll;  break;
+                case mentorguide::Hint::pressPlay:  target = &playButton; break;
+                case mentorguide::Hint::openMixer:  target = &mixer;      break;
+                default: break;
+            }
+            if (target == nullptr || ! target->isVisible() || target->getLocalBounds().isEmpty())
+                return juce::Rectangle<int>();
+            const auto rect = getLocalArea (target, target->getLocalBounds());
+            return rect.intersects (getLocalBounds()) ? rect : juce::Rectangle<int>();
+        };
+        mentorDock = mentordockui::makeDock (std::move (mentorHost));
+    }
+    addChildComponent (*mentorDock);
     rack.onGeneratorAdded = [this] { noteTipSignal ("addSynth"); }; // round 191u (f1)
     audioEditorButton.setTooltip (tr ("Open audio editor / New audio editor"));
     audioEditorButton.onClick = [this] { openMasterAudioEditor (false); };
@@ -3049,6 +3089,21 @@ void MainComponent::layoutUnderToolbar()
     if (windowAudioBar.isVisible())
         windowAudioBar.setBounds (below.removeFromTop (windowaudio::Bar::height));
     workspace.setBounds (below);
+    // Mentor v1: the glow sheet over the whole window and the dock at the lower right — placed here,
+    // before the dance stage and the setup overlay are brought to the front below, so the lobby and
+    // the wizard always stand over the Mentor (and the glow never covers a dialog).
+    if (mentorGlow != nullptr)
+    {
+        mentorGlow->setBounds (getLocalBounds());
+        mentorGlow->setVisible (true);
+        mentorGlow->toFront (false);
+    }
+    if (mentorDock != nullptr)
+    {
+        mentorDock->setBounds (juce::Rectangle<int> (getWidth() - 344 - 12, getHeight() - 124 - 12, 344, 124));
+        mentorDock->setVisible (true);
+        mentorDock->toFront (false);
+    }
     if (danceStage != nullptr)
     {
         danceStage->setBounds (getLocalBounds());

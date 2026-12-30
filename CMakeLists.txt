@@ -929,6 +929,7 @@ if(LYNX_BUILD_APP)
         src/ui/DeleteFade.cpp
         src/ui/StartPage.cpp
         src/ui/Lobby.cpp
+        src/ui/MentorDock.cpp
         src/ui/SpeechDialog.cpp
         src/ui/TempoTapper.cpp
         src/ui/TempoDetectionDialog.cpp

@@ -18749,3 +18749,4 @@ TEST (fl_low_lifter_matches_fl_engine)
 #include "GenerateV4Tests.inc" // v4 (matriz filas 57, 159): Euclidean de 4 voces y auto-tagging del Browser
 #include "FactoryContentV4Tests.inc" // v4 (matriz fila 211, P0/G4): kit de arranque SoundMentor y carpeta de plugins
 #include "CmdDV4Tests.inc" // v4: Cmd+D en la Playlist — cadena de resolución y operación (verificación Mac v3)
+#include "MentorV1Tests.inc" // Mentor v1 (2026-12-29): plantillas de llegada, guía que señala (G5) y frontera de nube honesta

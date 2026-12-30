@@ -55,6 +55,7 @@
 #include "ui/Workspace.h"
 #include "ui/ActionSearch.h" // round 190nq (#228)
 #include "ui/StaleDrag.h" // issue #515 (round 190zn-B)
+#include "ui/MentorDock.h" // Mentor v1 (2026-12-29): the Mentor's dock + pointing glow in the Studio
 
 namespace lynx
 {
@@ -375,9 +376,12 @@ public:
     void closeStartPage();
     // Reskin Pass 3 (the SoundMentor world): the lobby over the window — the world's entrance hall, the first
     // screen after the splash; The Studio enters the DAW, Projects opens the Start page above.
-    void showLobby();
+    void showLobby (bool atArrival = false); // Mentor v1: atArrival opens the lobby on the guided-arrival (genres) page
     bool isLobbyShowing() const;
     void closeLobby();
+    // Mentor v1: the guided arrival's landing — the project the arrival built becomes the working project
+    // (genre/template indices into lynx::mentortemplates::genres(); templ < 0 = start from scratch).
+    void startGuidedProject (int genre, int templ);
     // issue #433 (round 190vu): what openStartupProject did at this start ("default project", "last project", "last project
     // gone", "default template", "template missing", "template unreadable", "safe start: the default project"; for checks)
     const juce::String& startupOutcomeForCheck() const noexcept { return startupOutcome; }
@@ -959,6 +963,8 @@ private:
     void togglePluginPicker();
     void toggleProjectPicker(); // (round 190my, DF-143)
     std::unique_ptr<juce::Component> setupOverlay; // the first-start / Options > Setup wizard, over everything
+    std::unique_ptr<mentordockui::Glow> mentorGlow; // Mentor v1: the pointing sheet over the Studio (never takes a click; gate G5)
+    std::unique_ptr<juce::Component> mentorDock;    // Mentor v1: the Mentor's dock (orb, mode, current line), lower right of the Studio
     std::unique_ptr<support::StartupNote> supportNote; // round 190fq (made on first use)
     std::unique_ptr<latencynotice::Card> latencyCard;   // round 190xd
     juce::String latencyCheckedPair;                    // (the device pair checkLatencyOffer last decided for)

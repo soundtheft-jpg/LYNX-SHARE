@@ -22,6 +22,7 @@
 #include "ui/StartFromPanel.h"
 #include "ui/StartPage.h"
 #include "ui/Lobby.h" // reskin Pass 3: the SoundMentor world's lobby
+#include "core/MentorTemplates.h" // Mentor v1 (2026-12-29): the guided arrival's genre templates
 #include "ui/LoopStarterWindow.h" // round 190zg-A: the Start page's task starters
 #include "ui/StemExtract.h"
 #include "ui/FileChoosers.h"
@@ -444,7 +445,7 @@ void MainComponent::closeStartPage()
 // the splash. The Studio is the DAW behind it (closing the lobby is the whole action, as the Start page's
 // closeStartPage path); Projects swaps the lobby for today's Start page, so recent projects and templates
 // stay one click away. Never over the welcome card / setup wizard or another overlay (showStartPage's rule).
-void MainComponent::showLobby()
+void MainComponent::showLobby (bool atArrival)
 {
     if (setupOverlay != nullptr)
         return;
@@ -465,11 +466,30 @@ void MainComponent::showLobby()
     host.enterStudio = [leaveLobby] { leaveLobby ({}); };
     host.close = [leaveLobby] { leaveLobby ({}); };
     host.openProjects = [leaveLobby] { leaveLobby ([] (MainComponent& m) { m.showStartPage(); }); };
+    // Mentor v1: the guided arrival — the lobby can open straight on the genres page, and a template
+    // choice (or "start from scratch") lands as a new project once the lobby has closed.
+    host.startAtArrival = atArrival;
+    host.startGuided = [leaveLobby] (int genre, int templ) {
+        leaveLobby ([genre, templ] (MainComponent& m) { m.startGuidedProject (genre, templ); });
+    };
     setupOverlay = lobbyui::makeOverlay (std::move (host));
     addAndMakeVisible (*setupOverlay);
     setupOverlay->setBounds (getLocalBounds());
     setupOverlay->toFront (true);
     hostSetupOverlayNatively();
+}
+
+// Mentor v1: the guided arrival's landing. The project the arrival built — the genre template with its
+// tempo, its channels on their own tracks and its structure drawn as markers, or the empty Linear
+// template from scratch — becomes the working project, through the same unsaved-changes guard as
+// File › New (confirmDiscard) and the same start path (startNewProject).
+void MainComponent::startGuidedProject (int genre, int templ)
+{
+    auto song = templ < 0 ? mentortemplates::buildScratchSong()
+                          : mentortemplates::buildSong (genre, templ);
+    confirmDiscard ([this, song = std::move (song)]() mutable {
+        startNewProject (std::move (song), {});
+    });
 }
 
 bool MainComponent::isLobbyShowing() const
