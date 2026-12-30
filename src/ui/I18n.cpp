@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "core/Inflate.h"
 #include "core/KeyText.h"
@@ -265,9 +266,18 @@ void initialise (const juce::StringArray& args)
              && juce::SystemStats::getEnvironmentVariable ("LYNX_TEST_MODE", {}) != "1"
              && ! std::any_of (args.begin(), args.end(), [] (const juce::String& a) { return a.startsWith ("--"); }))
     {
-        // the very first start of the app (no language chosen, setup wizard never finished): the OS language when
-        // LYNX has it; the wizard's Language box starts there and the choice is kept
-        id = osDefault();
+        // SoundMentor v6 (2026-12-29): the very first start of the app (no language chosen, setup wizard
+        // never finished) opens in ENGLISH, whatever the OS language is — Mauricio's law, dictated while
+        // testing v5, whose app had followed his Mac's locale and opened in Spanish: "Quiero que esté en
+        // inglés. Quiero que me la entregues en inglés. La mayoría de la gente lo usa en inglés." So the
+        // first run takes firstRunLanguage (ui/I18nLocale.h: "en" when it is available, which it always
+        // is here) instead of osDefault(). This branch is ONLY the first run: a language the user later
+        // picks is stored in language.txt, saved() reads it above, and that saved choice is never
+        // overridden — the wizard's Language box still offers every language, starting from English.
+        std::vector<std::string> ids;
+        for (const auto& l : languages())
+            ids.emplace_back (l.id);
+        id = juce::String (lynx::i18n::firstRunLanguage (ids));
         save (id);
     }
 

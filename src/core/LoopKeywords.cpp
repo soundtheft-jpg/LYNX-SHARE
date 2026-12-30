@@ -42,7 +42,7 @@ const std::vector<std::vector<Keyword>>& instrumentColumns()
           { "shaker", TR_NOOP ("Shaker"), C::instrument, { "shaker", "shakers", "maraca", "maracas", "cabasa", "tambourine", "tamb" }, { "percussion", "all drums" } },
           { "conga", TR_NOOP ("Conga / Bongo"), C::instrument, { "conga", "congas", "bongo", "bongos", "djembe", "tabla" }, { "percussion", "all drums" } } },
         { { "piano", TR_NOOP ("Piano"), C::instrument, { "piano", "grand", "keys" }, {} },
-          { "synths", TR_NOOP ("Synths"), C::instrument, { "synth", "synths", "saw", "supersaw", "analog", "moog", "juno" }, {} },
+          { "synths", TR_NOOP ("Instruments"), C::instrument, { "synth", "synths", "saw", "supersaw", "analog", "moog", "juno" }, {} },
           { "elec piano", TR_NOOP ("Elec Piano"), C::instrument, { "rhodes", "epiano", "e piano", "electric piano", "wurli", "wurlitzer", "ep" }, {} },
           { "organ", TR_NOOP ("Organ"), C::instrument, { "organ", "hammond", "b3" }, {} },
           { "pads", TR_NOOP ("Pads"), C::instrument, { "pad", "pads", "atmosphere", "atmos", "drone" }, { "synths" } },

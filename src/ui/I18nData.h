@@ -33,7 +33,7 @@ namespace lynx::i18n::data
 {
 inline constexpr Table tables[] = {
     { "de", t_de, 491997, 1472039 },
-    { "es", t_es, 484791, 1492220 },
+    { "es", t_es, 486758, 1497554 },
     { "fr", t_fr, 489320, 1515401 },
     { "id", t_id, 452587, 1404646 },
     { "it", t_it, 476884, 1473753 },
@@ -41,7 +41,7 @@ inline constexpr Table tables[] = {
     { "ko", t_ko, 504748, 1526209 },
     { "nl", t_nl, 471674, 1448186 },
     { "pl", t_pl, 492829, 1450342 },
-    { "pt-BR", t_pt_BR, 483722, 1473826 },
+    { "pt-BR", t_pt_BR, 485689, 1479143 },
     { "ru", t_ru, 559787, 1926265 },
     { "tr", t_tr, 480722, 1451704 },
     { "zh-Hans", t_zh_Hans, 496905, 1363868 },

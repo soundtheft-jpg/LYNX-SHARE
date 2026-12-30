@@ -13,6 +13,21 @@ std::string lower (std::string s)
     return s;
 }
 
+// SoundMentor v6 (2026-12-29): the punctuation-blind form of a name or term — lower-case, with
+// spaces, hyphens, underscores and dots removed. Mauricio, testing v5 by hand, typed "ProQ" and the
+// search found nothing: the plugin is "FabFilter Pro-Q 4", and "proq" is not a substring of
+// "pro-q". A term now also matches when its blind form is a substring of the name's blind form, so
+// "ProQ", "pro q" and "Pro-Q" all find the same plugin. The query language itself is untouched:
+// wildcards still match the whole raw name, and a negated term excludes on either form.
+std::string squash (const std::string& s)
+{
+    std::string out;
+    for (const auto c : s)
+        if (c != ' ' && c != '-' && c != '_' && c != '.')
+            out += (char) std::tolower ((unsigned char) c);
+    return out;
+}
+
 // splits into tokens; a quoted phrase is one token (kept with a leading '"' marker)
 std::vector<std::string> tokens (const std::string& q)
 {
@@ -149,6 +164,7 @@ Query parse (const std::string& query)
 bool matches (const Query& query, const std::string& name)
 {
     const auto lowered = lower (name);
+    const auto squashed = squash (name);
     bool anyGroup = false;
 
     for (const auto& group : query)
@@ -161,7 +177,12 @@ bool matches (const Query& query, const std::string& name)
 
         for (const auto& term : group)
         {
-            const auto hit = term.wildcard ? wildcardMatch (term.text, lowered) : lowered.find (term.text) != std::string::npos;
+            bool hit = term.wildcard ? wildcardMatch (term.text, lowered) : lowered.find (term.text) != std::string::npos;
+            if (! hit && ! term.wildcard)
+            {
+                const auto blind = squash (term.text);
+                hit = ! blind.empty() && squashed.find (blind) != std::string::npos;
+            }
 
             if (hit == term.negated)
             {

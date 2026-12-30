@@ -56,4 +56,18 @@ inline std::string languageForLocale (const std::string& localeName, const std::
     }
     return {};
 }
+
+// SoundMentor v6 (2026-12-29): the language of the very first run. Mauricio's law, dictated while
+// testing v5 (his app had opened in Spanish because it followed his Mac's locale): "Quiero que esté
+// en inglés. Quiero que me la entregues en inglés. La mayoría de la gente lo usa en inglés." So the
+// delivered app opens in ENGLISH on its first run whatever the OS language is; the language selector
+// stays, and the user's own later choice is what is kept from then on. (Upstream LYNX followed the
+// OS here; SoundMentor does not.)
+inline std::string firstRunLanguage (const std::vector<std::string>& available)
+{
+    for (const auto& a : available)
+        if (a == "en")
+            return "en";
+    return available.empty() ? std::string() : available.front();
+}
 } // namespace lynx::i18n

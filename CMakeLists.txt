@@ -689,8 +689,8 @@ if(LYNX_BUILD_APP)
         # macOS bundle (Info.plist, .icns made from the 1024 and 256 px icons on Apple's icon grid, written by
         # tools/make_logo.py); ignored elsewhere
         BUNDLE_ID "com.ka1-s.lynx"
-        ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/lynx-icon-1024.png"
-        ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/lynx-icon-256.png"
+        ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/soundmentor-icon-1024.png"
+        ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/soundmentor-icon-256.png"
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "SoundMentor records audio from your microphone or audio interface when you arm a track and press Record."
         HARDENED_RUNTIME_ENABLED FALSE
@@ -930,6 +930,9 @@ if(LYNX_BUILD_APP)
         src/ui/StartPage.cpp
         src/ui/Lobby.cpp
         src/ui/MentorDock.cpp
+        src/ui/Rooms.cpp
+        src/ui/WorldGlobeButton.cpp
+        src/ui/DeviceChainBar.cpp
         src/ui/SpeechDialog.cpp
         src/ui/TempoTapper.cpp
         src/ui/TempoDetectionDialog.cpp

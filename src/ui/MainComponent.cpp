@@ -768,6 +768,12 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
     // SoundMentor: THE WORLD, the Studio's door back to the lobby — in and out by button, in every room
     worldButton.setTooltip (tr ("The World: back to SoundMentor's lobby — every room of the world, one click (the Studio stays open underneath)"));
     worldButton.onClick = [this] { showLobby(); };
+    // SoundMentor v6: beside the name, the turning 3D globe — Mauricio testing v5 could not find
+    // the text-only way back ("no encuentro cómo regresar al mundo"); a spinning world is a door
+    // you see. placeWorldButton lays it out with the button; both call showLobby.
+    worldGlobe.setTooltip (tr ("THE WORLD — back to the lobby of every room"));
+    worldGlobe.onClick = [this] { showLobby(); };
+    addChildComponent (worldGlobe);
     worldButton.setFlat (true);
     worldButton.setWantsKeyboardFocus (false);
     worldButton.setMouseClickGrabsKeyboardFocus (false);
@@ -813,6 +819,45 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         mentorDock = mentordockui::makeDock (std::move (mentorHost));
     }
     addChildComponent (*mentorDock);
+    // SoundMentor v6: the device chain bar along the Studio's bottom (placed in resized()): the
+    // selected insert's instruments and effects as cards, following the Mixer's selection; a card
+    // opens its device's own editor — the rack's for an instrument, the Mixer's openSlotEditor for
+    // an effect, with the Mixer's own slot names (quickpick::slotName).
+    {
+        devicechainui::Host chainHost;
+        chainHost.song = [this]() -> const Song& { return engine.getSong(); };
+        chainHost.selectedInsert = [this] { return mixer.getSelectedTrack(); };
+        chainHost.insertName = [this] (int insert) {
+            const auto& song = engine.getSong();
+            if (insert < 0 || insert >= (int) song.mixer.size() || song.mixer[(std::size_t) insert].name.empty())
+                return juce::String();
+            return juce::String (song.mixer[(std::size_t) insert].name);
+        };
+        chainHost.nameFor = [this] (int insert, const devicechain::Entry& e) {
+            const auto& song = engine.getSong();
+            if (e.kind == devicechain::Entry::Kind::instrument)
+            {
+                if (e.channel < 0 || e.channel >= (int) song.channels.size())
+                    return juce::String ("—");
+                const auto& channel = song.channels[(std::size_t) e.channel];
+                if (! channel.name.empty())
+                    return juce::String (channel.name);
+                if (! channel.plugin.name.empty())
+                    return juce::String (channel.plugin.name);
+                return tr ("Instrument");
+            }
+            if (insert < 0 || insert >= (int) song.mixer.size())
+                return juce::String ("—");
+            const auto& effects = song.mixer[(std::size_t) insert].effects;
+            if (e.slot < 0 || e.slot >= (int) effects.size())
+                return juce::String ("—");
+            return quickpick::slotName (engine, effects[(std::size_t) e.slot]);
+        };
+        chainHost.openInstrument = [this] (int channel) { rack.toggleEditor (channel, true); };
+        chainHost.openEffect = [this] (int insert, int slot) { mixer.openSlotEditor (insert, slot); };
+        deviceChainBar = devicechainui::makeBar (std::move (chainHost));
+    }
+    addChildComponent (*deviceChainBar);
     rack.onGeneratorAdded = [this] { noteTipSignal ("addSynth"); }; // round 191u (f1)
     audioEditorButton.setTooltip (tr ("Open audio editor / New audio editor"));
     audioEditorButton.onClick = [this] { openMasterAudioEditor (false); };
@@ -3088,6 +3133,16 @@ void MainComponent::layoutUnderToolbar()
         remoteControlBar.setBounds (below.removeFromTop (24));
     if (windowAudioBar.isVisible())
         windowAudioBar.setBounds (below.removeFromTop (windowaudio::Bar::height));
+    // SoundMentor v6: the selected insert's device chain along the bottom of the Pattern / Linear
+    // Studio — carved out of the workspace's area, so the panels above it simply end higher (the
+    // Clip-launch workflow keeps its DetailView; the Simple layout keeps its dock).
+    if (deviceChainBar != nullptr)
+    {
+        const bool showChain = layoutStyle == layoutstyle::Style::pattern;
+        deviceChainBar->setVisible (showChain);
+        if (showChain)
+            deviceChainBar->setBounds (below.removeFromBottom (devicechainui::Bar::barHeight));
+    }
     workspace.setBounds (below);
     // Mentor v1: the glow sheet over the whole window and the dock at the lower right — placed here,
     // before the dance stage and the setup overlay are brought to the front below, so the lobby and
@@ -15526,26 +15581,46 @@ bool MainComponent::placeWorldButton (juce::Rectangle<int>& row, int keep, bool 
 {
     // SoundMentor: THE WORLD sits beside the layout switch, with its name on it (a door you can read);
     // only a row too narrow for the name leaves the button out (the File menu's "The World..." stays).
+    // SoundMentor v6 (2026-12-29): a turning 3D GLOBE stands beside the name — testing v5, Mauricio
+    // could not find the text-only way back to the World; the globe is the door you see. It takes its
+    // own slice of the row first, and the pair is left out only when the row fits neither.
     const auto hide = [this] {
         worldButton.setVisible (false);
+        worldGlobe.setVisible (false);
         return false;
     };
     const auto side = juce::jmin (row.getHeight(), 24);
+    const auto globeSide = juce::jmin (row.getHeight(), 30);
     const auto text = tr ("THE WORLD");
     worldButton.setText (text);
     auto width = juce::jmin (memoIdealWidth (worldPlaceMemo, worldButton, text, side), 130);
-    if (row.getWidth() < width + keep && iconOnly)
+    if (row.getWidth() < width + keep + globeSide + 6 && iconOnly)
     {
         worldButton.setText ({});
         width = side;
     }
-    if (row.getWidth() < width + keep)
+    if (row.getWidth() < width + keep + globeSide + 6)
         return hide();
-    const auto r = atRight ? row.removeFromRight (width) : row.removeFromLeft (width);
-    worldButton.setBounds (r.withSizeKeepingCentre (width, side));
-    atRight ? row.removeFromRight (6) : row.removeFromLeft (8);
+    if (atRight)
+    {
+        const auto r = row.removeFromRight (width);
+        worldButton.setBounds (r.withSizeKeepingCentre (width, side));
+        row.removeFromRight (6);
+        const auto gr = row.removeFromRight (globeSide);
+        worldGlobe.setBounds (gr.withSizeKeepingCentre (globeSide, globeSide));
+    }
+    else
+    {
+        const auto gr = row.removeFromLeft (globeSide);
+        worldGlobe.setBounds (gr.withSizeKeepingCentre (globeSide, globeSide));
+        row.removeFromLeft (6);
+        const auto r = row.removeFromLeft (width);
+        worldButton.setBounds (r.withSizeKeepingCentre (width, side));
+        row.removeFromLeft (8);
+    }
     worldButton.setVisible (true);
     worldButton.repaint(); // (as the layout switch's)
+    worldGlobe.setVisible (true);
     return true;
 }
 

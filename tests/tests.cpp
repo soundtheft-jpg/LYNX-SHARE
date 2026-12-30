@@ -18750,3 +18750,4 @@ TEST (fl_low_lifter_matches_fl_engine)
 #include "FactoryContentV4Tests.inc" // v4 (matriz fila 211, P0/G4): kit de arranque SoundMentor y carpeta de plugins
 #include "CmdDV4Tests.inc" // v4: Cmd+D en la Playlist — cadena de resolución y operación (verificación Mac v3)
 #include "MentorV1Tests.inc" // Mentor v1 (2026-12-29): plantillas de llegada, guía que señala (G5) y frontera de nube honesta
+#include "V6Tests.inc" // SoundMentor v6 (2026-12-29): la orbe viva, la cadena de dispositivos, las salas (Booth, Filter, Weapons, Community, Artwork, Branding, Photoshoot, Marketing), la búsqueda ciega a la puntuación y el idioma de arranque en inglés

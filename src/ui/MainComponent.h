@@ -56,6 +56,8 @@
 #include "ui/ActionSearch.h" // round 190nq (#228)
 #include "ui/StaleDrag.h" // issue #515 (round 190zn-B)
 #include "ui/MentorDock.h" // Mentor v1 (2026-12-29): the Mentor's dock + pointing glow in the Studio
+#include "ui/DeviceChainBar.h" // SoundMentor v6 (2026-12-29): the selected insert's chain along the Studio's bottom
+#include "ui/WorldGlobeButton.h" // SoundMentor v6 (2026-12-29): the turning 3D globe — the way back to the World
 
 namespace lynx
 {
@@ -378,6 +380,9 @@ public:
     // screen after the splash; The Studio enters the DAW, Projects opens the Start page above.
     void showLobby (bool atArrival = false); // Mentor v1: atArrival opens the lobby on the guided-arrival (genres) page
     bool isLobbyShowing() const;
+    void showRoom (int roomIndex); // SoundMentor v6: a room of the World (ui/Rooms.h), in the same overlay slot as the lobby
+    void closeRoom();
+    bool isRoomShowing() const;
     void closeLobby();
     // Mentor v1: the guided arrival's landing — the project the arrival built becomes the working project
     // (genre/template indices into lynx::mentortemplates::genres(); templ < 0 = start from scratch).
@@ -965,6 +970,7 @@ private:
     std::unique_ptr<juce::Component> setupOverlay; // the first-start / Options > Setup wizard, over everything
     std::unique_ptr<mentordockui::Glow> mentorGlow; // Mentor v1: the pointing sheet over the Studio (never takes a click; gate G5)
     std::unique_ptr<juce::Component> mentorDock;    // Mentor v1: the Mentor's dock (orb, mode, current line), lower right of the Studio
+    std::unique_ptr<juce::Component> deviceChainBar; // SoundMentor v6: the selected insert's device chain, along the Studio's bottom
     std::unique_ptr<support::StartupNote> supportNote; // round 190fq (made on first use)
     std::unique_ptr<latencynotice::Card> latencyCard;   // round 190xd
     juce::String latencyCheckedPair;                    // (the device pair checkLatencyOffer last decided for)
@@ -1234,6 +1240,7 @@ private:
     // SoundMentor: THE WORLD — the Studio's way back to the lobby (the world of rooms), always on the
     // toolbar beside the layout switch; the owner's rule is a button in and a button out of every room.
     BackdropIconButton worldButton { "world", Icon::globe };
+    worldglobe::GlobeButton worldGlobe; // SoundMentor v6: the turning 3D globe beside THE WORLD — the way back, impossible to miss
     // round 191u (perf): the two buttons above draw paint()'s pixels under them into their pictures (BackdropIconButton);
     // paint() redraws those pictures when the colours or the band change (a new layout places them again, which does too)
     bool paintingBackdrop = false;

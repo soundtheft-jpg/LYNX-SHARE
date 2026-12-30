@@ -1086,7 +1086,7 @@ public:
             n->expanded = open.count (path) > 0;
             return n;
         };
-        auto root = folder (nullptr, tr ("LYNX content"), "lynx-content");
+        auto root = folder (nullptr, tr ("SoundMentor content"), "lynx-content");
         root->colour = theme::colour::accent;
         const std::tuple<factorycontent::Kind, const char*, juce::String> kinds[] { { factorycontent::Kind::sound, "Sounds", tr ("Sounds") },
                                                                                     { factorycontent::Kind::beat, "Beats", tr ("Beats") },
@@ -2786,7 +2786,7 @@ public:
                 h.value = n.detail;
                 return h;
             case Kind::factory:
-                h.text = tr ("LYNX content: LYNX's own sounds, beats and effect chains, with tags (the TAGS button filters them)") + "  "
+                h.text = tr ("SoundMentor content: SoundMentor's own sounds, beats and effect chains, with tags (the TAGS button filters them)") + "  "
                          + (n.expanded ? tr ("[LMB] close") : tr ("[LMB] open"));
                 h.value = n.detail;
                 return h;

@@ -8429,7 +8429,7 @@ void EffectsPanel::paint (juce::Graphics& g)
                 g.setColour (playing ? colour::info : colour::textDisabled);
                 const auto keep = g.getCurrentFont();
                 g.setFont (font (type::caption, true));
-                textcache::drawText (g, "LYNX", badge, juce::Justification::centred);
+                textcache::drawText (g, "SM", badge, juce::Justification::centred);
                 g.setFont (keep);
                 g.setColour (slot.enabled ? colour::textPrimary : colour::textDisabled);
             }

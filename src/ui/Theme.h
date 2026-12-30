@@ -79,9 +79,9 @@ inline juce::Colour stepOff { 0xff222228 };
 inline juce::Colour stepOffAlt { 0xff3f4c4a };   // every other group of 4 steps (a dull reddish grey, round 170a2)
 inline juce::Colour stepOn { 0xffccff00 }; // = accent
 inline juce::Colour stepNote { 0xffa3e8e6 };     // a step that only has a Piano Roll note
-inline juce::Colour gridBar { 0xff33333c };      // bar lines
-inline juce::Colour gridBeat { 0xff1e1e24 };     // beat lines
-inline juce::Colour gridStep { 0xff17171c };     // step lines
+inline juce::Colour gridBar { 0xff71717e };      // bar lines (SoundMentor v6: raised hard — Mauricio testing v5 could not
+inline juce::Colour gridBeat { 0xff454550 };     // beat lines  see the grid; in music the times are exact, so the lines
+inline juce::Colour gridStep { 0xff2e2e37 };     // step lines  must read at a glance against the dark ground)
 inline juce::Colour keyWhite { 0xffd9dbe0 };
 inline juce::Colour keyBlack { 0xff0c0c0f };
 inline juce::Colour rowWhite { 0xff141419 };     // Piano Roll rows of white keys

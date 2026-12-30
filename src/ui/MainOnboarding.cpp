@@ -23,6 +23,8 @@
 #include "ui/StartPage.h"
 #include "ui/Lobby.h" // reskin Pass 3: the SoundMentor world's lobby
 #include "core/MentorTemplates.h" // Mentor v1 (2026-12-29): the guided arrival's genre templates
+#include "ui/Rooms.h" // SoundMentor v6 (2026-12-29): the World's rooms, one per door of the lobby
+#include "core/FilterMatch.h" // SoundMentor v6: The Filter's local read of the open project
 #include "ui/LoopStarterWindow.h" // round 190zg-A: the Start page's task starters
 #include "ui/StemExtract.h"
 #include "ui/FileChoosers.h"
@@ -472,6 +474,12 @@ void MainComponent::showLobby (bool atArrival)
     host.startGuided = [leaveLobby] (int genre, int templ) {
         leaveLobby ([genre, templ] (MainComponent& m) { m.startGuidedProject (genre, templ); });
     };
+    // SoundMentor v6 (2026-12-29): every door of the World is a real room now. A door's click leaves
+    // the lobby and opens that room in the same overlay slot; door 0 is the Studio itself, where
+    // leaving the lobby IS the whole action (as enterStudio above).
+    host.enterRoom = [leaveLobby] (int room) {
+        leaveLobby ([room] (MainComponent& m) { if (room > 0) m.showRoom (room); });
+    };
     setupOverlay = lobbyui::makeOverlay (std::move (host));
     addAndMakeVisible (*setupOverlay);
     setupOverlay->setBounds (getLocalBounds());
@@ -500,6 +508,133 @@ bool MainComponent::isLobbyShowing() const
 void MainComponent::closeLobby()
 {
     if (! isLobbyShowing())
+        return;
+    setupOverlay.reset();
+    if (isShowing())
+        grabKeyboardFocus();
+}
+
+// SoundMentor v6 (2026-12-29, Mauricio: "quiero ver todo, quiero ver el Vocal Booth, absolutamente
+// todo"): a room of the World, hosted in the lobby's overlay slot. Each room works on the LOCAL
+// side in full (the core models under src/core/: VocalBooth, ArtworkLab, BrandingBooth,
+// PhotoshootRoom, WeaponsVault, FilterMatch, MarketingRoom, CommunityFeed); what only the
+// SoundMentor cloud can do stays an honest, labelled edge inside the room itself. A room leaves
+// through its globe — backToWorld lands on the lobby, never in a dead end — and two bridges lead
+// INTO the Studio: a Vocal Booth hum becomes a real pattern on a real channel, and a Weapon opens
+// on the Playlist through the same code path as a file drop.
+void MainComponent::showRoom (int roomIndex)
+{
+    if (roomIndex <= 0 || setupOverlay != nullptr)
+        return;
+    roomsui::Host host;
+    auto safe = juce::Component::SafePointer<MainComponent> (this);
+    host.backToWorld = [safe] {
+        juce::MessageManager::callAsync ([safe] { // (the room's own click is still running)
+            if (safe == nullptr)
+                return;
+            safe->closeRoom();
+            safe->showLobby();
+        });
+    };
+    host.projectStats = [this] {
+        const auto& song = engine.getSong();
+        filtermatch::ProjectStats stats;
+        stats.bpm = song.bpm;
+        stats.tracks = (int) song.playlistTracks.size();
+        stats.clips = (int) song.playlist.size();
+        std::int64_t end = 0;
+        for (const auto& clip : song.playlist)
+            end = std::max (end, clip.start + clip.length);
+        const auto barTicks = (std::int64_t) ppq * (std::int64_t) std::max (1, song.beatsPerBar);
+        stats.bars = (int) ((end + barTicks - 1) / barTicks);
+        long notes = 0;
+        for (const auto& pattern : song.patterns)
+            notes += (long) pattern.notes.size();
+        stats.notes = (int) std::min (notes, 1000000000L);
+        stats.sections = (int) song.markers().size();
+        for (const auto& channel : song.channels)
+        {
+            const auto name = juce::String (channel.name).toLowerCase();
+            if (name.contains ("vocal") || name.contains ("vox") || name.contains ("voice"))
+                stats.hasVocal = true;
+        }
+        return stats;
+    };
+    host.projectTitle = [this] {
+        const auto& info = engine.getSong().info;
+        if (! info.title.empty())
+            return juce::String (info.title);
+        if (currentFile.existsAsFile())
+            return currentFile.getFileNameWithoutExtension();
+        return juce::String ("Untitled");
+    };
+    host.artistName = [this] { return juce::String (engine.getSong().info.author); };
+    auto roomsFolder = PluginHost::settingsFolder().getChildFile ("rooms");
+    roomsFolder.createDirectory();
+    host.dataFolder = roomsFolder;
+    host.sendMelodyToStudio = [this] (const std::vector<int>& notes, const juce::String& line) {
+        if (notes.empty())
+            return;
+        closeRoom();
+        const auto name = (line.isNotEmpty() ? line : juce::String ("Vocal hum")).substring (0, 40);
+        ChannelDef channel;
+        channel.instrument = InstrumentKind::synth; // the house basic synth sings the hum back
+        channel.name = name.toStdString();
+        const auto index = rack.addChannel (std::move (channel), false);
+        if (index < 0)
+            return;
+        engine.setSelectedChannel (index);
+        int patternIndex = -1;
+        engine.editSong ([&] (Song& s) {
+            Pattern pattern;
+            pattern.name = name.toStdString();
+            std::int64_t tick = 0;
+            for (const auto key : notes)
+            {
+                Note note;
+                note.channel = index;
+                note.key = juce::jlimit (0, 127, key);
+                note.start = tick;
+                note.length = ppq; // one quarter per hummed note: the line, at reading pace
+                pattern.notes.push_back (note);
+                tick += ppq;
+            }
+            patternIndex = (int) s.patterns.size();
+            s.patterns.push_back (std::move (pattern));
+        });
+        if (patternIndex >= 0)
+        {
+            selectPattern (patternIndex);
+            openPianoRoll(); // land looking at the hum, ready to shape it
+        }
+    };
+    host.importAudioToStudio = [this] (const juce::String& path) {
+        if (path.isEmpty())
+            return;
+        closeRoom();
+        showPanel (Panel::playlist);
+        juce::StringArray files;
+        files.add (path);
+        playlist.placeFilesAtPlayhead (files); // (the drop's own code path, as File › Import audio)
+    };
+    setupOverlay = roomsui::makeRoom (roomIndex, std::move (host));
+    if (setupOverlay == nullptr)
+        return;
+    setupOverlay->setComponentID ("room.overlay");
+    addAndMakeVisible (*setupOverlay);
+    setupOverlay->setBounds (getLocalBounds());
+    setupOverlay->toFront (true);
+    hostSetupOverlayNatively();
+}
+
+bool MainComponent::isRoomShowing() const
+{
+    return setupOverlay != nullptr && setupOverlay->getComponentID() == "room.overlay";
+}
+
+void MainComponent::closeRoom()
+{
+    if (! isRoomShowing())
         return;
     setupOverlay.reset();
     if (isShowing())

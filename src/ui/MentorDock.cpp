@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "core/OrbMotion.h"
 #include "ui/I18n.h"
 #include "ui/Motion.h"
 #include "ui/Theme.h"
@@ -10,6 +11,12 @@
 // polls the host's snapshot a few times a second (and breathes its orb at the lobby's rate when the
 // interface motion is on), asks the guide for the next hint, shows its line, and moves the glow. It
 // owns no Song and calls nothing on the engine: pointing is all it does (gate G5).
+//
+// SoundMentor v6 (2026-12-29): the dock's orb is the SAME living orb as the lobby's — Mauricio rejected
+// the static disc-and-dot in the v5 hands-on test ("un circulito con un puntito… tiene que ser una
+// bolita como la del video, una orbe que se mueva"), so paintOrb below paints core/OrbMotion.h's
+// lookAt exactly as Lobby.cpp does (halo, breathing sphere, turning highlight, core, six sparks), at
+// this dock's smaller size and with the phase advancing in seconds. One orb, one law, everywhere.
 
 namespace lynx::mentordockui
 {
@@ -139,9 +146,11 @@ public:
 private:
     void timerCallback() override
     {
-        phase += 0.05;
+        // SoundMentor v6: the phase is SECONDS (core/OrbMotion.h's lookAt takes seconds): at this
+        // timer's 24 Hz each tick advances it by 1/24 s, the same rate as the lobby's orb.
+        phase += 1.0 / 24.0;
         if (ui::motion::enabled() && ! orbRect.isEmpty())
-            repaint (orbRect.expanded (14, 14));
+            repaint (orbRect.expanded (28, 28)); // (room for the living orb's halo, ~2.2 radii)
         if (++pollDivider >= 6) // ~4 polls a second: the snapshot is counts, cheap to take
         {
             pollDivider = 0;
@@ -195,20 +204,54 @@ private:
         using namespace theme;
         if (orbRect.isEmpty())
             return;
-        const auto pulse = ui::motion::enabled() ? 0.5f + 0.5f * (float) std::sin (phase) : 0.65f;
+        // SoundMentor v6: the living orb, painted from core/OrbMotion.h's lookAt exactly as the
+        // lobby's paintOrb paints it (see Lobby.cpp) — halo, breathing sphere with its turning
+        // highlight, bright core, lime rim and the six orbiting sparks. With the interface motion
+        // off, the orb rests at the fixed instant lookAt (1.0), as in the lobby.
+        const auto look = ui::motion::enabled() ? orbmotion::lookAt (phase) : orbmotion::lookAt (1.0);
         const auto c = orbRect.getCentre().toFloat();
-        juce::ColourGradient glow (colour::accent.withAlpha (0.10f + 0.12f * pulse), c.x, c.y,
-                                   colour::accent.withAlpha (0.0f), c.x + (float) orbRect.getWidth(), c.y, true);
+        const auto restR = (float) orbRect.getWidth() / 2.0f;
+        const auto r = restR * look.radiusScale; // the sphere breathes (±5 %)
+
+        // the halo: a radial wash of lime out to ~2.2 radii, breathing with glowAlpha
+        const auto haloR = restR * 2.2f;
+        juce::ColourGradient glow (colour::accent.withAlpha (0.30f * look.glowAlpha), c.x, c.y,
+                                   colour::accent.withAlpha (0.0f), c.x + haloR, c.y, true);
         g.setGradientFill (glow);
-        g.fillEllipse (orbRect.toFloat().expanded (10.0f));
-        juce::ColourGradient disc (colour::bg3, c.x, c.y - (float) orbRect.getHeight() / 2.0f,
-                                   colour::bg0, c.x, c.y + (float) orbRect.getHeight() / 2.0f, false);
-        g.setGradientFill (disc);
-        g.fillEllipse (orbRect.toFloat());
-        g.setColour (colour::accent.withAlpha (0.55f + 0.35f * pulse));
-        g.drawEllipse (orbRect.toFloat().reduced (1.0f), 1.8f);
-        g.setColour (colour::accent.withAlpha (0.85f));
-        g.fillEllipse (c.x - 4.0f, c.y - 4.0f, 8.0f, 8.0f);
+        g.fillEllipse (juce::Rectangle<float> (haloR * 2.0f, haloR * 2.0f).withCentre (c));
+
+        // the sphere: its bright heart displaced towards (cos, sin) of highlightAngle and lifted by
+        // highlightLift, falling to the deep ground at the far side
+        const auto hx = c.x + std::cos (look.highlightAngle) * r * 0.45f;
+        const auto hy = c.y + std::sin (look.highlightAngle) * r * 0.45f - look.highlightLift * r * 0.25f;
+        juce::ColourGradient sphere (colour::accentHover, hx, hy,
+                                     colour::bg0, c.x + r, c.y, true);
+        sphere.addColour (0.35, colour::accent.withAlpha (0.85f));
+        sphere.addColour (0.75, colour::bg2);
+        g.setGradientFill (sphere);
+        const auto ball = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
+        g.fillEllipse (ball);
+
+        // the bright core, riding halfway towards the highlight
+        g.setColour (colour::accentHover.withAlpha (look.coreAlpha));
+        const auto coreR = r * 0.22f;
+        g.fillEllipse (juce::Rectangle<float> (coreR * 2.0f, coreR * 2.0f)
+                           .withCentre ({ c.x + (hx - c.x) * 0.5f, c.y + (hy - c.y) * 0.5f }));
+
+        // the lime rim light
+        g.setColour (colour::accent.withAlpha (look.rimAlpha));
+        g.drawEllipse (ball.reduced (1.0f), 1.8f);
+
+        // the six sparks: points of light on their own orbits around the sphere
+        for (const auto& spark : look.sparks)
+        {
+            const auto d = spark.distance * restR * look.radiusScale;
+            const auto sx = c.x + std::cos (spark.angle) * d;
+            const auto sy = c.y + std::sin (spark.angle) * d;
+            const auto sr = juce::jmax (0.8f, spark.size * restR);
+            g.setColour (colour::accentHover.withAlpha (spark.alpha));
+            g.fillEllipse (juce::Rectangle<float> (sr * 2.0f, sr * 2.0f).withCentre ({ sx, sy }));
+        }
     }
 
     Host host;

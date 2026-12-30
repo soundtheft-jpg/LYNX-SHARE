@@ -16,7 +16,7 @@ struct Category
     const char* name; // English, for tr()
 };
 inline constexpr Category categories[] {
-    { "synth", TR_NOOP ("Synths") },
+    { "synth", TR_NOOP ("Instruments") },
     { "drums", TR_NOOP ("Drums") },
     { "sampler", TR_NOOP ("Samplers") },
     { "eq", TR_NOOP ("EQ and filters") },

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "core/MentorTemplates.h"
+#include "core/OrbMotion.h"
 #include "ui/I18n.h"
 #include "ui/Motion.h"
 #include "ui/SoundMentorArt.h"
@@ -11,9 +12,19 @@
 
 // Reskin Pass 3: see ui/Lobby.h. One self-painted component (the Start page's card pattern, without its
 // lists): the world plate under a black veil, the Mentor's orb breathing slowly (Settings › Animations
-// gates it, as every interface motion), the eight portals of the approved view with their renders, and
-// the Projects bar that opens today's Start page. Only The Studio and Projects act; the six rooms that
-// do not exist yet are drawn dimmed and tagged SOON, and take no clicks (no fake buttons).
+// gates it, as every interface motion), the portals of the approved view with their renders, and
+// the Projects bar that opens today's Start page.
+//
+// SoundMentor v6 (2026-12-29), two of Mauricio's orders from testing v5 by hand:
+//  - THE ORB IS ALIVE: paintOrb no longer draws "un circulito con un puntito" (his words: a dark disc, a
+//    lime ring and a 10 px dot). It paints the living sphere of core/OrbMotion.h — halo, breathing
+//    radius, a specular highlight that turns and lifts, a bright core and six orbiting sparks — the
+//    orb of his promo video, one motion law shared with the Mentor dock.
+//  - THE NINE DOORS ARE ALL LIVE: the portals are nine (Community is the ninth), laid out three by
+//    three, every one painted at full opacity with the lime hover edge, and every click goes to
+//    Host::enterRoom with the room's index. The SOON tags and the dimming are gone: the rooms exist
+//    now (they are built on another v6 front), so a dimmed door would be a lie and a dead click a
+//    fake button.
 //
 // Mentor v1: the same overlay carries the guided arrival on two more pages — the genre cards and the
 // chosen genre's templates (core/MentorTemplates.h) — reached by the pill under the greeting. Picking
@@ -30,8 +41,10 @@ struct RoomInfo
     const char* line;
 };
 
-// the approved view's portals, in its order (index = soundmentor::portalImage's order)
-const std::array<RoomInfo, 8> rooms { {
+// the world's nine doors, in their order (indices 0..7 = soundmentor::portalImage's order; index 8,
+// Community, has no render — paintPortal draws its art procedurally, see paintCommunityArt). The same
+// index is what Host::enterRoom receives, so this table is the lobby's half of that contract.
+const std::array<RoomInfo, 9> rooms { {
     { "THE STUDIO", "Produce in the DAW" },
     { "VOCAL BOOTH", "Sing it. Tune it. Own it." },
     { "ARTWORK LAB", "Covers & images" },
@@ -40,9 +53,10 @@ const std::array<RoomInfo, 8> rooms { {
     { "UNRELEASED WEAPONS", "Drop it everywhere" },
     { "THE FILTER", "Labels that fit you" },
     { "MARKETING", "Grow the audience" },
+    { "COMMUNITY", "Tracks, tips, people" },
 } };
 
-constexpr int studioIndex = 0;
+constexpr int communityIndex = 8;
 
 // an image filling `area`, centre-cropped (the plates are drawn for their aspect; a window of another
 // shape crops, never stretches)
@@ -77,7 +91,10 @@ public:
 
     void timerCallback() override
     {
-        phase += 0.05;
+        // SoundMentor v6: the phase is SECONDS, because core/OrbMotion.h's lookAt takes seconds — at
+        // the timer's 24 Hz each tick advances it by exactly one frame's worth (1/24 s), so the orb's
+        // 3.6 s breath and 26 s highlight turn run at their authored speeds.
+        phase += 1.0 / 24.0;
         if (page == Page::world && ! orbGlow.isEmpty())
             repaint (orbGlow);
     }
@@ -150,9 +167,16 @@ public:
         if (! e.mouseWasClicked())
             return;
         const auto hit = hitAt (e.getPosition());
-        if (hit == hitStudio && page == Page::world)
+        if (hit >= hitRoomBase && page == Page::world)
         {
-            if (host.enterStudio != nullptr) host.enterStudio();
+            // SoundMentor v6: every door is live — the host opens the room whose index was clicked
+            // (Studio included, as index 0). A host that has not wired enterRoom yet keeps the old
+            // road into the Studio through enterStudio, and only for that one cell.
+            const auto room = hit - hitRoomBase;
+            if (host.enterRoom != nullptr)
+                host.enterRoom (room);
+            else if (room == 0 && host.enterStudio != nullptr)
+                host.enterStudio();
             return;
         }
         if (hit == hitProjects && page == Page::world)
@@ -197,7 +221,8 @@ public:
                 host.startGuided (genreSel, hit - hitTemplateBase);
             return;
         }
-        // the rooms that are SOON take no clicks
+        // (SoundMentor v6: there is nothing left here — every painted cell above has a real action:
+        // the nine rooms, Projects, the pill, the arrival's cards and rows, Back and Scratch.)
     }
 
     bool keyPressed (const juce::KeyPress& key) override
@@ -215,8 +240,8 @@ public:
 
 private:
     enum class Page { world, genres, templates };
-    enum Hit { hitNone = -1, hitStudio = 0, hitProjects = 1, hitClose = 2, hitPill = 3, hitScratch = 4, hitBack = 5,
-               hitGenreBase = 100, hitTemplateBase = 200 };
+    enum Hit { hitNone = -1, hitProjects = 1, hitClose = 2, hitPill = 3, hitScratch = 4, hitBack = 5,
+               hitGenreBase = 100, hitTemplateBase = 200, hitRoomBase = 300 };
 
     void stepBack()
     {
@@ -235,8 +260,10 @@ private:
                 return hitProjects;
             if (pillRect.contains (p))
                 return hitPill;
-            if (! cells.empty() && cells[(std::size_t) studioIndex].contains (p))
-                return hitStudio;
+            // SoundMentor v6: all nine cells hit (they are all live doors now, Studio included)
+            for (int i = 0; i < (int) cells.size(); ++i)
+                if (cells[(std::size_t) i].contains (p))
+                    return hitRoomBase + i;
             return hitNone;
         }
         if (backRect.contains (p))
@@ -299,15 +326,16 @@ private:
         footerRect = { area.getX(), bounds.getBottom() - 20 - footerH, area.getWidth(), footerH };
         projectsRect = { area.getX(), footerRect.getY() - 12 - projectsH, area.getWidth(), projectsH };
 
-        // the portals: four by two in what is left
+        // the portals: SoundMentor v6 lays the nine doors out three by three in what is left (v5's
+        // four-by-two grid held eight; the ninth door, Community, completes the square)
         const auto grid = juce::Rectangle<int> (area.getX(), pillRect.getBottom() + 14,
                                                 area.getWidth(), projectsRect.getY() - 14 - (pillRect.getBottom() + 14));
         const auto gap = 16;
-        const auto cellW = juce::jmax (0, (grid.getWidth() - 3 * gap) / 4);
-        const auto cellH = juce::jmax (0, (grid.getHeight() - gap) / 2);
-        for (int row = 0; row < 2; ++row)
-            for (int col = 0; col < 4; ++col)
-                cells[(std::size_t) (row * 4 + col)] = { grid.getX() + col * (cellW + gap), grid.getY() + row * (cellH + gap), cellW, cellH };
+        const auto cellW = juce::jmax (0, (grid.getWidth() - 2 * gap) / 3);
+        const auto cellH = juce::jmax (0, (grid.getHeight() - 2 * gap) / 3);
+        for (int row = 0; row < 3; ++row)
+            for (int col = 0; col < 3; ++col)
+                cells[(std::size_t) (row * 3 + col)] = { grid.getX() + col * (cellW + gap), grid.getY() + row * (cellH + gap), cellW, cellH };
 
         // the arrival pages: back chip and titles under the header, the scratch bar where Projects sits,
         // the cards / rows centred in what is left
@@ -506,20 +534,88 @@ private:
     void paintOrb (juce::Graphics& g)
     {
         using namespace theme;
-        const auto pulse = ui::motion::enabled() ? 0.5f + 0.5f * (float) std::sin (phase) : 0.65f;
+        // SoundMentor v6 (2026-12-29), Mauricio's order from the v5 hands-on test: the orb must be "una
+        // bolita como la del video, una orbe que se mueva" — not the dark disc with a ring and a dot
+        // this painter used to draw. Everything below comes from core/OrbMotion.h's lookAt: the phase
+        // is seconds (the timer advances it by 1/24 per tick), and with the interface motion off the
+        // orb is drawn at one fixed, handsome instant (lookAt (1.0)) and no timer runs, as before.
+        const auto look = ui::motion::enabled() ? orbmotion::lookAt (phase) : orbmotion::lookAt (1.0);
         const auto c = orbRect.getCentre().toFloat();
-        juce::ColourGradient glow (colour::accent.withAlpha (0.10f + 0.12f * pulse), c.x, c.y,
-                                   colour::accent.withAlpha (0.0f), c.x + (float) orbGlow.getWidth() / 2.0f, c.y, true);
+        const auto restR = (float) orbRect.getWidth() / 2.0f;
+        const auto r = restR * look.radiusScale; // the sphere breathes (±5 %)
+
+        // the halo: a radial wash of lime out to ~2.2 radii, breathing with glowAlpha
+        const auto haloR = restR * 2.2f;
+        juce::ColourGradient glow (colour::accent.withAlpha (0.30f * look.glowAlpha), c.x, c.y,
+                                   colour::accent.withAlpha (0.0f), c.x + haloR, c.y, true);
         g.setGradientFill (glow);
-        g.fillEllipse (orbGlow.toFloat());
-        juce::ColourGradient disc (colour::bg3, c.x, c.y - (float) orbRect.getHeight() / 2.0f,
-                                   colour::bg0, c.x, c.y + (float) orbRect.getHeight() / 2.0f, false);
-        g.setGradientFill (disc);
-        g.fillEllipse (orbRect.toFloat());
-        g.setColour (colour::accent.withAlpha (0.55f + 0.35f * pulse));
-        g.drawEllipse (orbRect.toFloat().reduced (1.0f), 2.0f);
-        g.setColour (colour::accent.withAlpha (0.85f));
-        g.fillEllipse (c.x - 5.0f, c.y - 5.0f, 10.0f, 10.0f);
+        g.fillEllipse (juce::Rectangle<float> (haloR * 2.0f, haloR * 2.0f).withCentre (c));
+
+        // the sphere: a radial gradient whose bright heart sits where the light is — displaced from
+        // the centre towards (cos, sin) of highlightAngle and lifted by highlightLift, so the light
+        // visibly turns around the ball as the phase advances; the far side falls to the deep ground
+        const auto hx = c.x + std::cos (look.highlightAngle) * r * 0.45f;
+        const auto hy = c.y + std::sin (look.highlightAngle) * r * 0.45f - look.highlightLift * r * 0.25f;
+        juce::ColourGradient sphere (colour::accentHover, hx, hy,
+                                     colour::bg0, c.x + r, c.y, true);
+        sphere.addColour (0.35, colour::accent.withAlpha (0.85f));
+        sphere.addColour (0.75, colour::bg2);
+        g.setGradientFill (sphere);
+        const auto ball = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
+        g.fillEllipse (ball);
+
+        // the bright core, riding halfway towards the highlight
+        g.setColour (colour::accentHover.withAlpha (look.coreAlpha));
+        const auto coreR = r * 0.22f;
+        g.fillEllipse (juce::Rectangle<float> (coreR * 2.0f, coreR * 2.0f)
+                           .withCentre ({ c.x + (hx - c.x) * 0.5f, c.y + (hy - c.y) * 0.5f }));
+
+        // the lime rim light
+        g.setColour (colour::accent.withAlpha (look.rimAlpha));
+        g.drawEllipse (ball.reduced (1.0f), 2.0f);
+
+        // the six sparks: points of light on their own orbits around the sphere
+        for (const auto& spark : look.sparks)
+        {
+            const auto d = spark.distance * restR * look.radiusScale;
+            const auto sx = c.x + std::cos (spark.angle) * d;
+            const auto sy = c.y + std::sin (spark.angle) * d;
+            const auto sr = juce::jmax (0.8f, spark.size * restR);
+            g.setColour (colour::accentHover.withAlpha (spark.alpha));
+            g.fillEllipse (juce::Rectangle<float> (sr * 2.0f, sr * 2.0f).withCentre ({ sx, sy }));
+        }
+    }
+
+    // SoundMentor v6: Community (index 8) has no approved render in soundmentor::portalImage (it serves
+    // 0..7), so its card art is drawn, not faked with a borrowed picture: a dark gradient ground (bg2
+    // falling to bg0) with three overlapping hollow lime circles — people, side by side — inside one
+    // ring. Procedural and intentional, in the same tokens as everything else on this screen; when a
+    // real Community render lands, portalImage gains case 8 and paintPortal prefers it automatically.
+    void paintCommunityArt (juce::Graphics& g, juce::Rectangle<int> area)
+    {
+        using namespace theme;
+        if (area.isEmpty())
+            return;
+        juce::ColourGradient ground (colour::bg2, (float) area.getCentreX(), (float) area.getY(),
+                                     colour::bg0, (float) area.getCentreX(), (float) area.getBottom(), false);
+        g.setGradientFill (ground);
+        g.fillRect (area);
+
+        const auto c = area.getCentre().toFloat();
+        const auto r = juce::jmin ((float) area.getWidth(), (float) area.getHeight()) * 0.20f;
+        // the one ring around the group
+        g.setColour (colour::accent.withAlpha (0.35f));
+        g.drawEllipse (juce::Rectangle<float> (r * 3.4f, r * 3.4f).withCentre (c), 1.4f);
+        // the three people: hollow circles, the middle one raised, each overlapping its neighbours
+        const float offsets[3] = { -1.05f, 0.0f, 1.05f };
+        const float lifts[3] = { 0.0f, -0.28f, 0.0f };
+        const float alphas[3] = { 0.65f, 0.95f, 0.65f };
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto centre = juce::Point<float> (c.x + offsets[i] * r, c.y + lifts[i] * r);
+            g.setColour (colour::accent.withAlpha (alphas[i]));
+            g.drawEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (centre), 2.0f);
+        }
     }
 
     void paintPortal (juce::Graphics& g, int index)
@@ -528,14 +624,17 @@ private:
         const auto cell = cells[(std::size_t) index];
         if (cell.isEmpty())
             return;
-        const bool live = index == studioIndex;
-        const bool over = live && hover == hitStudio;
+        // SoundMentor v6: every door is live, so every card paints the way The Studio's used to —
+        // full opacity, the name in the primary text colour and the lime edge lit on hover. The
+        // dimming and the SOON tag of v5 are gone (see the header comment).
+        const bool over = hover == hitRoomBase + index;
         const auto card = cell.reduced (2);
 
-        g.setColour (live ? (over ? colour::bg3 : colour::bg2) : colour::bg1);
+        g.setColour (over ? colour::bg3 : colour::bg2);
         g.fillRoundedRectangle (card.toFloat(), 12.0f);
 
-        // the render: as much of the card as its aspect leaves over the name and line
+        // the render: as much of the card as its aspect leaves over the name and line. Community has
+        // no render (portalImage serves 0..7): its area is drawn procedurally instead.
         const auto textBlock = 52;
         auto imageArea = card.reduced (8, 8);
         imageArea.setHeight (juce::jmin (imageArea.getWidth() * 768 / 2048, juce::jmax (0, card.getHeight() - textBlock - 8)));
@@ -543,41 +642,26 @@ private:
         clip.addRoundedRectangle (imageArea.toFloat(), 8.0f);
         g.saveState();
         g.reduceClipRegion (clip);
-        if (! live)
-            g.setOpacity (0.45f);
-        drawCover (g, portals[(std::size_t) index], over ? imageArea.expanded (4, 3) : imageArea);
-        g.setOpacity (1.0f);
+        if (index == communityIndex && ! portals[(std::size_t) index].isValid())
+            paintCommunityArt (g, over ? imageArea.expanded (4, 3) : imageArea);
+        else
+            drawCover (g, portals[(std::size_t) index], over ? imageArea.expanded (4, 3) : imageArea);
         g.restoreState();
-        if (live)
-        {
-            g.setColour (colour::accent.withAlpha (over ? 0.95f : 0.55f));
-            g.drawRoundedRectangle (imageArea.toFloat(), 8.0f, over ? 1.8f : 1.2f);
-        }
+        g.setColour (colour::accent.withAlpha (over ? 0.95f : 0.55f));
+        g.drawRoundedRectangle (imageArea.toFloat(), 8.0f, over ? 1.8f : 1.2f);
 
         auto text = card.reduced (12, 0);
         text.setY (imageArea.getBottom() + 7);
         auto nameRow = text.removeFromTop (20);
         const auto& info = rooms[(std::size_t) index];
         g.setFont (font (14.0f, true));
-        g.setColour (live ? colour::textPrimary : colour::textSecondary);
+        g.setColour (colour::textPrimary);
         g.drawText (tr (info.name), nameRow, juce::Justification::centredLeft, true);
         g.setFont (font (11.0f, true));
-        if (live)
-        {
-            g.setColour (colour::accent);
-            g.drawText (tr ("ENTER →"), nameRow, juce::Justification::centredRight, false);
-        }
-        else
-        {
-            const auto tagW = 44;
-            auto tag = nameRow.removeFromRight (tagW).withHeight (16).withY (nameRow.getY() + 2);
-            g.setColour (colour::accent.withAlpha (0.55f));
-            g.drawRoundedRectangle (tag.toFloat(), 8.0f, 1.0f);
-            g.setColour (colour::accent.withAlpha (0.8f));
-            g.drawText (tr ("SOON"), tag, juce::Justification::centred, false);
-        }
+        g.setColour (colour::accent);
+        g.drawText (tr ("ENTER →"), nameRow, juce::Justification::centredRight, false);
         g.setFont (font (type::small));
-        g.setColour (live ? colour::textSecondary : colour::textDisabled);
+        g.setColour (colour::textSecondary);
         g.drawText (tr (info.line), text.removeFromTop (16), juce::Justification::centredLeft, true);
     }
 
@@ -615,8 +699,8 @@ private:
 
     Host host;
     juce::Image world, mark;
-    std::array<juce::Image, 8> portals;
-    std::array<juce::Rectangle<int>, 8> cells;
+    std::array<juce::Image, 9> portals; // index 8 (Community) stays invalid: its art is procedural
+    std::array<juce::Rectangle<int>, 9> cells;
     std::array<juce::Rectangle<int>, 5> genreCells;
     std::array<juce::Rectangle<int>, 3> templateRows;
     juce::Rectangle<int> headerMark, headerWord, headerWorld, closeRect;
