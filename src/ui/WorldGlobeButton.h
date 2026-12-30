@@ -14,7 +14,7 @@
 namespace lynx::worldglobe
 {
 class GlobeButton final : public juce::Component,
-                          public juce::TooltipClient,
+                          public juce::SettableTooltipClient,
                           private juce::Timer
 {
 public:

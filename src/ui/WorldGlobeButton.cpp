@@ -29,7 +29,10 @@ GlobeButton::~GlobeButton() { stopTimer(); }
 
 juce::String GlobeButton::getTooltip()
 {
-    return tr ("THE WORLD — back to the lobby");
+    // The host sets the real text with setTooltip (MainComponent: "THE WORLD — back to the lobby
+    // of every room"); the literal below is only the fallback if nobody set one.
+    const auto tip = juce::SettableTooltipClient::getTooltip();
+    return tip.isNotEmpty() ? tip : tr ("THE WORLD — back to the lobby");
 }
 
 void GlobeButton::timerCallback()
