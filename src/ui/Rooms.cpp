@@ -400,7 +400,8 @@ public:
             g.fillRoundedRectangle (key, 3.0f);
             g.setColour (black ? colour::textSecondary : colour::bg0);
             g.setFont (font (type::caption, true));
-            g.drawText (noteName (60 + i), key.removeFromBottom (14.0f), juce::Justification::centred, false);
+            auto keyLabel = key;
+            g.drawText (noteName (60 + i), keyLabel.removeFromBottom (14.0f), juce::Justification::centred, false);
         }
     }
 
@@ -688,7 +689,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto side = juce::jmin (getWidth(), getHeight());
-        drawCoverArt (g, { getCentreX() - side / 2, getCentreY() - side / 2, side, side }, spec);
+        drawCoverArt (g, { (getWidth() - side) / 2, (getHeight() - side) / 2, side, side }, spec);
     }
 };
 
@@ -699,10 +700,10 @@ public:
     {
         canvas.spec.title = (host.projectTitle != nullptr ? host.projectTitle() : juce::String()).toStdString();
         canvas.spec.artist = (host.artistName != nullptr ? host.artistName() : juce::String()).toStdString();
-        if (canvas.spec.title.empty() || canvas.spec.title == \"Untitled\") // a fresh project: the Lab still opens on a real cover
-            canvas.spec.title = \"Neon Skyline\";
+        if (canvas.spec.title.empty() || canvas.spec.title == "Untitled") // a fresh project: the Lab still opens on a real cover
+            canvas.spec.title = "Neon Skyline";
         if (canvas.spec.artist.empty())
-            canvas.spec.artist = \"SoundMentor\";
+            canvas.spec.artist = "SoundMentor";
 
         styleLabel (titleLabel, theme::type::small, true, theme::colour::accent);
         titleLabel.setText (tr ("TITLE"), juce::dontSendNotification);

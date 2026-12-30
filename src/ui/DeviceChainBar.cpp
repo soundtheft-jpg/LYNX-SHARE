@@ -87,7 +87,7 @@ void Bar::paint (juce::Graphics& g)
 
     if (entries.empty())
     {
-        g.setColour (colour::textDim);
+        g.setColour (colour::textDisabled);
         g.setFont (font (12.5f));
         g.drawText (tr ("Nothing on this insert yet — add a plugin from the Browser and it lands here."),
                     bounds.reduced (188, 0), juce::Justification::centredLeft);
@@ -104,7 +104,7 @@ void Bar::paint (juce::Graphics& g)
         g.setColour (colour::border);
         g.drawRoundedRectangle (card.reduced (0.5f), radius::md, 1.0f);
         // The kind tag and the on/off dot: lime when the device sounds, dim when it is bypassed.
-        g.setColour (e.enabled ? colour::accent : colour::textDim);
+        g.setColour (e.enabled ? colour::accent : colour::textDisabled);
         g.fillEllipse (card.getX() + 10.0f, card.getY() + 10.0f, 7.0f, 7.0f);
         g.setFont (font (9.5f, true));
         g.drawText (e.kind == devicechain::Entry::Kind::instrument ? tr ("INST") : tr ("FX"),
@@ -112,11 +112,11 @@ void Bar::paint (juce::Graphics& g)
                     juce::Justification::centredLeft);
         if (! e.enabled)
         {
-            g.setColour (colour::textDim);
+            g.setColour (colour::textDisabled);
             g.drawText (tr ("OFF"), juce::Rectangle<float> (card.getRight() - 40.0f, card.getY() + 4.0f, 32.0f, 16.0f),
                         juce::Justification::centredRight);
         }
-        g.setColour (e.enabled ? colour::textPrimary : colour::textDim);
+        g.setColour (e.enabled ? colour::textPrimary : colour::textDisabled);
         g.setFont (font (13.0f, true));
         const auto name = host.nameFor != nullptr ? host.nameFor (shownInsert, e) : juce::String ("—");
         g.drawText (name, card.reduced (10.0f, 0.0f).withTrimmedTop (24.0f), juce::Justification::centredLeft);
